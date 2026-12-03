@@ -6,9 +6,15 @@ Lộ trình chi tiết: [ROADMAP.md](ROADMAP.md)
 
 ## Chạy local
 
-> Sẽ cập nhật sau chặng 0, khi đã khởi tạo dự án Vite.
+Cần Node.js 24 trở lên.
 
 ```bash
 npm install
-npm run dev
+npm run dev        # mở http://localhost:5173
+npm test           # unit test (Vitest)
+npm run lint       # oxlint
+npm run format     # Prettier
+npm run build      # build vào dist/
 ```
+
+Thiết kế giao diện: [docs/design-plan.md](docs/design-plan.md). Khảo sát công cụ có sẵn: [docs/survey.md](docs/survey.md).

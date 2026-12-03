@@ -1,0 +1,37 @@
+/* Xem docs/design-plan.md: "Vở ô ly và bút dạ quang" / "Bảng đen phấn trắng" */
+:root {
+  color-scheme: light;
+  --paper: #f6f8fa;
+  --grid: #d9e4ee;
+  --graphite: #2a2e35;
+  --graphite-soft: #5b626d;
+  --ink: #2453c9;
+  --hl-yellow: #ffd43b;
+  --hl-pink: #f0457a;
+  --hl-mint: #1fae8c;
+  --surface: #ffffff;
+
+  --font-ui: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, monospace;
+  --fs-sm: 0.8125rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5625rem;
+
+  --grid-size: 24px;
+  --panel-left: 320px;
+  --panel-right: 300px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #1f2a26;
+  --grid: #2c3b35;
+  --graphite: #e9ede6;
+  --graphite-soft: #a9b4ad;
+  --ink: #8db4ff;
+  --hl-yellow: #f5d547;
+  --hl-pink: #ff7aa2;
+  --hl-mint: #4fd8b4;
+  --surface: #18211e;
+}

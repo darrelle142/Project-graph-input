@@ -34,6 +34,7 @@ Tổng khoảng 10–14 tuần. Nếu thiếu thời gian, chặng 2 có thể r
 | Vẽ | **SVG tự viết**, chuyển sang Canvas nếu > 300 đỉnh | Hoạt ảnh tùy biến hoàn toàn |
 | Hoạt ảnh | CSS transition + `requestAnimationFrame` | Nhẹ, không phụ thuộc thư viện nặng |
 | Soạn văn bản | **CodeMirror 6** | Tô màu cú pháp, báo lỗi theo dòng |
+| Lint / format | **oxlint + Prettier** | oxlint đi kèm template Vite mới, chạy rất nhanh |
 | Unit test | **Vitest** | Chạy chung cấu hình với Vite |
 | E2E test | **Playwright (Python)** | Theo skill `webapp-testing` |
 | CI/CD | **GitHub Actions** → GitHub Pages | Mỗi lần push lên `main` tự deploy |
@@ -54,11 +55,15 @@ Tổng khoảng 10–14 tuần. Nếu thiếu thời gian, chặng 2 có thể r
 
 **Mục tiêu:** có repo chạy được và hiểu các công cụ hiện có làm gì tốt, làm gì dở.
 
-- [ ] Tạo repo GitHub, đẩy thư mục `graph-input-lab/` lên.
-- [ ] `npm create vite@latest . -- --template react-ts`, thêm ESLint, Prettier, Vitest.
+- [x] Tạo repo GitHub, đẩy thư mục `graph-input-lab/` lên.
+- [x] Khởi tạo Vite (React + TS), thêm oxlint, Prettier, Vitest + Testing Library.
+- [x] GitHub Actions: lint → format → test → build → deploy GitHub Pages.
+- [x] Khung giao diện 3 vùng + chế độ sáng/tối theo design plan.
+- [ ] Bật GitHub Pages: Settings → Pages → Source: **GitHub Actions**.
+- [ ] Cài Playwright cho Python (`pip install playwright && playwright install chromium`) để chụp ảnh kiểm tra giao diện.
 - [ ] Tạo GitHub Project (bảng Kanban) với milestone ứng với từng chặng; mỗi checkbox trong file này thành một issue.
-- [ ] Khảo sát 4–5 công cụ: VisuAlgo, Graph Online, CS Academy Graph Editor, Graphviz Online, draw.io. Ghi lại họ hỗ trợ những cách nhập nào, xuất ra định dạng gì, điểm khó chịu khi dùng.
-- [ ] Viết `docs/design-plan.md` theo skill `frontend-design`: chủ đề, bảng màu, font, wireframe ASCII cho 3 vùng chính (vùng nhập, canvas, bảng điều khiển thuật toán).
+- [ ] *(bản nháp: `docs/survey.md`, cần tự dùng thử để xác nhận)* Khảo sát 4–5 công cụ: VisuAlgo, Graph Online, CS Academy Graph Editor, Graphviz Online, draw.io. Ghi lại họ hỗ trợ những cách nhập nào, xuất ra định dạng gì, điểm khó chịu khi dùng.
+- [x] Viết `docs/design-plan.md` theo skill `frontend-design`: chủ đề, bảng màu, font, wireframe ASCII cho 3 vùng chính (vùng nhập, canvas, bảng điều khiển thuật toán).
 
 **Xong khi:** `npm run dev` chạy, CI build xanh, có file khảo sát và design plan.
 
