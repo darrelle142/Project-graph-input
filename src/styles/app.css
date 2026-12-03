@@ -55,15 +55,6 @@ button {
   font-size: var(--fs-sm);
 }
 
-.theme-toggle {
-  margin-left: auto;
-  padding: 0.375rem 0.75rem;
-  background: none;
-  border: 1px solid var(--grid);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
 /* Panel hai bên: chỉ ngăn bằng một đường kẻ như lề vở */
 .panel {
   padding: 1rem 1.25rem;
@@ -182,12 +173,6 @@ button {
   font-weight: 600;
   text-anchor: middle;
   dominant-baseline: central;
-}
-
-/* Vệt bút dạ quang phía sau đỉnh */
-.node--highlight .marker {
-  fill: var(--hl-yellow);
-  opacity: 0.7;
 }
 
 .canvas-hint {

@@ -1,10 +1,14 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { graphSummary } from '../core/analysis.ts'
-import { SampleGraph } from './SampleGraph.tsx'
-import { sampleGraph } from './sampleData.ts'
+import { GraphCanvas } from '../input/canvas/GraphCanvas.tsx'
+import { DrawHelp, InputPanel, type InputMethod } from '../input/InputPanel.tsx'
+import { GraphStoreProvider } from '../store/GraphStoreProvider.tsx'
+import { useGraph } from '../store/hooks.ts'
+import { decodeGraph, graphParamFromHash, saveGraph } from '../store/persistence.ts'
+import { createAppStore } from './services.ts'
+import { LogMenu, ShareButton } from './TopbarMenus.tsx'
+import { useShortcuts } from './useShortcuts.ts'
 import { useTheme } from './useTheme.ts'
-
-const INPUT_METHODS = ['Vẽ', 'Văn bản', 'Ma trận kề', 'Danh sách kề', 'Import file', 'Sinh mẫu'] as const
 
 const ALGORITHMS = [
   { name: 'Dijkstra', desc: 'Đường đi ngắn nhất từ một đỉnh', color: 'var(--hl-yellow)' },
@@ -12,58 +16,85 @@ const ALGORITHMS = [
   { name: 'Tarjan', desc: 'Thành phần liên thông mạnh, cầu và khớp', color: 'var(--hl-mint)' },
 ] as const
 
+const SOON = <p className="hint">Cách nhập này đang được xây dựng.</p>
+
+const PANELS: Record<InputMethod, ReactNode> = {
+  draw: <DrawHelp />,
+  text: SOON,
+  matrix: SOON,
+  adjacency: SOON,
+  import: SOON,
+  generator: SOON,
+}
+
+function GraphStatus() {
+  const graph = useGraph()
+  return <p className="graph-status">{graphSummary(graph)}</p>
+}
+
 export default function App() {
-  const [method, setMethod] = useState<(typeof INPUT_METHODS)[number]>('Vẽ')
+  const [store] = useState(createAppStore)
   const { theme, toggleTheme } = useTheme()
-  const [graph] = useState(sampleGraph)
+  useShortcuts(store)
+
+  // Tự lưu vào localStorage sau mỗi lần sửa.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const unsubscribe = store.subscribe((s, prev) => {
+      if (s.history.present === prev.history.present) return
+      clearTimeout(timer)
+      timer = setTimeout(() => saveGraph(s.history.present), 400)
+    })
+    return () => {
+      clearTimeout(timer)
+      unsubscribe()
+    }
+  }, [store])
+
+  // Mở liên kết chia sẻ dạng #g=...
+  useEffect(() => {
+    const param = graphParamFromHash(location.hash)
+    if (!param) return
+    void decodeGraph(param).then((g) => {
+      if (g) store.getState().commit(g, 'storage', { keepPositions: false, action: 'open-shared-link' })
+      history.replaceState(null, '', location.pathname + location.search)
+    })
+  }, [store])
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <h1>Graph Input Lab</h1>
-        <p className="graph-status">{graphSummary(graph)}</p>
-        <button type="button" className="theme-toggle" onClick={toggleTheme}>
-          {theme === 'dark' ? 'Giấy trắng' : 'Bảng đen'}
-        </button>
-      </header>
-
-      <section className="panel panel--input" aria-labelledby="input-heading">
-        <h2 id="input-heading">Nhập đồ thị</h2>
-        <div className="method-tabs" role="tablist" aria-label="Cách nhập">
-          {INPUT_METHODS.map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={m === method}
-              onClick={() => setMethod(m)}
-            >
-              {m}
+    <GraphStoreProvider store={store}>
+      <div className="app">
+        <header className="topbar">
+          <h1>Graph Input Lab</h1>
+          <GraphStatus />
+          <div className="topbar-actions">
+            <ShareButton />
+            <LogMenu />
+            <button type="button" className="topbar-button" onClick={toggleTheme}>
+              {theme === 'dark' ? 'Giấy trắng' : 'Bảng đen'}
             </button>
-          ))}
-        </div>
-        <p className="hint">
-          Cách nhập “{method}” sẽ có ở chặng 2. Hiện canvas đang hiển thị một đồ thị mẫu.
-        </p>
-      </section>
+          </div>
+        </header>
 
-      <main className="canvas" aria-label="Canvas đồ thị">
-        <SampleGraph graph={graph} highlight="A" />
-        <p className="canvas-hint">Bấm đúp vào giấy để thêm đỉnh (sắp có)</p>
-      </main>
+        <InputPanel panels={PANELS} />
 
-      <aside className="panel panel--algo" aria-labelledby="algo-heading">
-        <h2 id="algo-heading">Thuật toán</h2>
-        <ul className="algo-list">
-          {ALGORITHMS.map((a) => (
-            <li key={a.name} style={{ '--algo-color': a.color } as CSSProperties}>
-              <strong>{a.name}</strong>
-              <span>{a.desc}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="hint">Chọn thuật toán và nhập tham số sẽ có ở chặng 3.</p>
-      </aside>
-    </div>
+        <main className="canvas" aria-label="Canvas đồ thị">
+          <GraphCanvas />
+        </main>
+
+        <aside className="panel panel--algo" aria-labelledby="algo-heading">
+          <h2 id="algo-heading">Thuật toán</h2>
+          <ul className="algo-list">
+            {ALGORITHMS.map((a) => (
+              <li key={a.name} style={{ '--algo-color': a.color } as CSSProperties}>
+                <strong>{a.name}</strong>
+                <span>{a.desc}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">Chọn thuật toán và nhập tham số sẽ có ở chặng 3.</p>
+        </aside>
+      </div>
+    </GraphStoreProvider>
   )
 }

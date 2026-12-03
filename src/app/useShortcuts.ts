@@ -1,0 +1,34 @@
+import { useEffect } from 'react'
+import { addNode } from '../core/operations.ts'
+import type { GraphStore } from '../store/graphStore.ts'
+
+/** Ô nhập đang có focus thì để phím cho ô nhập (CodeMirror có undo riêng). */
+function isTyping(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+}
+
+export function useShortcuts(store: GraphStore) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (isTyping(e.target)) return
+      const s = store.getState()
+      const mod = e.ctrlKey || e.metaKey
+      const key = e.key.toLowerCase()
+      if (mod && key === 'z' && !e.shiftKey) s.undo()
+      else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) s.redo()
+      else if (mod || e.altKey) return
+      else if (key === 'delete' || key === 'backspace') s.deleteSelection()
+      else if (key === 'n') s.commit((g) => addNode(g), 'canvas', { action: 'add-node-key' })
+      else if (key === 'e') s.setTool(s.tool === 'connect' ? 'select' : 'connect')
+      else if (key === 'v') s.setTool('select')
+      else if (key === 'escape') {
+        s.clearSelection()
+        s.setTool('select')
+      } else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [store])
+}
