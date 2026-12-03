@@ -1,7 +1,11 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { graphSummary } from '../core/analysis.ts'
+import { AdjacencyEditor } from '../input/adjacency/AdjacencyEditor.tsx'
 import { GraphCanvas } from '../input/canvas/GraphCanvas.tsx'
+import { GeneratorPanel } from '../input/generator/GeneratorPanel.tsx'
+import { ImportPanel } from '../input/import/ImportPanel.tsx'
 import { DrawHelp, InputPanel, type InputMethod } from '../input/InputPanel.tsx'
+import { MatrixEditor } from '../input/matrix/MatrixEditor.tsx'
 import { GraphStoreProvider } from '../store/GraphStoreProvider.tsx'
 import { useGraph } from '../store/hooks.ts'
 import { decodeGraph, graphParamFromHash, saveGraph } from '../store/persistence.ts'
@@ -16,15 +20,20 @@ const ALGORITHMS = [
   { name: 'Tarjan', desc: 'Thành phần liên thông mạnh, cầu và khớp', color: 'var(--hl-mint)' },
 ] as const
 
-const SOON = <p className="hint">Cách nhập này đang được xây dựng.</p>
+// CodeMirror nặng nên chỉ tải khi mở tab "Văn bản".
+const TextEditor = lazy(() => import('../input/text/TextEditor.tsx'))
 
 const PANELS: Record<InputMethod, ReactNode> = {
   draw: <DrawHelp />,
-  text: SOON,
-  matrix: SOON,
-  adjacency: SOON,
-  import: SOON,
-  generator: SOON,
+  text: (
+    <Suspense fallback={<p className="hint">Đang tải trình soạn thảo...</p>}>
+      <TextEditor />
+    </Suspense>
+  ),
+  matrix: <MatrixEditor />,
+  adjacency: <AdjacencyEditor />,
+  import: <ImportPanel />,
+  generator: <GeneratorPanel />,
 }
 
 function GraphStatus() {

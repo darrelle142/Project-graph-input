@@ -116,14 +116,17 @@ interface Graph { directed: boolean; weighted: boolean; nodes: GraphNode[]; edge
 
 Chi tiết cần làm:
 
-- [ ] Store dùng chung, mỗi editor là một "view" của store (theo `vercel-composition-patterns`: `state-decouple-implementation`, `state-lift-state`).
-- [ ] Compound component, ví dụ `<GraphEditor.Canvas/>`, `<GraphEditor.TextPanel/>`, `<GraphEditor.Matrix/>`, để ghép bố cục tùy ý.
-- [ ] Ô văn bản dùng `useDeferredValue` để gõ không bị giật khi đồ thị lớn.
-- [ ] Khi kéo đỉnh, lưu tọa độ tạm trong `ref` và chỉ commit vào store khi thả chuột.
-- [ ] Thanh trạng thái luôn hiện: số đỉnh, số cạnh, có hướng hay không, có trọng số hay không, và các cảnh báo (cạnh trùng, khuyên, đỉnh cô lập).
-- [ ] Phím tắt: `Ctrl+Z`/`Ctrl+Y`, `Delete`, `N` (đỉnh mới), `E` (chế độ nối cạnh).
-- [ ] **Ghi log tương tác** (chỉ lưu cục bộ, có nút bật/tắt): thời điểm bắt đầu/kết thúc, số thao tác, số lần undo, số lỗi parser. Đây là dữ liệu cho chặng 5.
-- [ ] Lưu đồ thị vào `localStorage` (có số phiên bản schema) và chia sẻ qua URL (đồ thị nén vào hash).
+- [x] Store dùng chung, mỗi editor là một "view" của store *(`src/store/`, zustand)*. Store tạo theo `<GraphStoreProvider>`, nên chặng 4 có thể đặt hai đồ thị cạnh nhau để so sánh.
+- [x] ~~Compound component `<GraphEditor.*>`~~ → mỗi cách nhập là một component độc lập chỉ đọc/ghi store (`src/input/*`), `InputPanel` nhận các panel qua props. Cách này đạt cùng mục tiêu "ghép bố cục tùy ý" mà gọn hơn.
+- [x] Ô văn bản: CodeMirror 6, parse sau 250 ms ngừng gõ (thay cho `useDeferredValue`, vì CodeMirror tự quản lý nội dung). Các lần gõ liên tiếp gộp thành một bước hoàn tác. CodeMirror được tải lười.
+- [x] Khi kéo đỉnh, tọa độ tạm nằm trong state cục bộ của canvas, chỉ commit vào store khi thả chuột.
+- [x] Thanh trạng thái (số đỉnh, số cạnh, có hướng, có trọng số) và cảnh báo (cạnh trùng, khuyên, đỉnh cô lập) ở chân canvas.
+- [x] Phím tắt: `Ctrl+Z`/`Ctrl+Y`, `Delete`, `N` (đỉnh mới), `E` (chế độ nối cạnh), `V`, `Esc`.
+- [x] **Ghi log tương tác** (chỉ lưu cục bộ, bật/tắt trong menu "Nhật ký", xuất CSV): mỗi lần sửa kèm nguồn, undo/redo, lỗi parser kèm dòng/cột, mở tab cách nhập.
+- [x] Lưu đồ thị vào `localStorage` (khóa `gil:graph:v1`) và chia sẻ qua URL (`#g=...`, nén deflate-raw).
+- [x] Tự bố trí đỉnh mới bằng d3-force; nút "Sắp xếp lại" và "Vừa khung".
+
+> Kết quả: 201 test, trong đó `src/input/sync.test.tsx` kiểm tra đồng bộ giữa ma trận, danh sách kề, văn bản, import và sinh mẫu.
 
 **Xong khi:** cả 6 cách cùng sửa một đồ thị mà không lệch nhau; có test kiểm tra đồng bộ (sửa ở ma trận → văn bản đổi theo).
 

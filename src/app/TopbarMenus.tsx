@@ -2,7 +2,8 @@ import { useState, useSyncExternalStore } from 'react'
 import { useGraphStoreApi } from '../store/hooks.ts'
 import { shareUrl } from '../store/persistence.ts'
 import { eventsToCsv } from '../study/interactionLog.ts'
-import { downloadText, interactionLog } from './services.ts'
+import { downloadText } from '../lib/download.ts'
+import { interactionLog } from './services.ts'
 
 export function ShareButton() {
   const api = useGraphStoreApi()
