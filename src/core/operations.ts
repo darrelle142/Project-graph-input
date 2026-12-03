@@ -149,3 +149,19 @@ export const setDirected = (g: Graph, directed: boolean): Graph =>
 
 export const setWeighted = (g: Graph, weighted: boolean): Graph =>
   g.weighted === weighted ? g : { ...g, weighted }
+
+/**
+ * Chép tọa độ từ đồ thị cũ sang đồ thị mới theo tên đỉnh, cho những đỉnh chưa có tọa độ.
+ * Dùng khi đồ thị được dựng lại từ văn bản/ma trận: đỉnh giữ nguyên chỗ trên canvas.
+ */
+export function carryPositions(prev: Graph, next: Graph): Graph {
+  const old = new Map(prev.nodes.map((n) => [n.label, n]))
+  let changed = false
+  const nodes = next.nodes.map((n) => {
+    const o = old.get(n.label)
+    if ((n.x !== undefined && n.y !== undefined) || !o || o.x === undefined || o.y === undefined) return n
+    changed = true
+    return { ...n, x: o.x, y: o.y }
+  })
+  return changed ? { ...next, nodes } : next
+}

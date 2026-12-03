@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addEdge,
+  carryPositions,
   addNode,
   createGraph,
   findEdge,
@@ -137,5 +138,21 @@ describe('cờ của đồ thị', () => {
     expect(setWeighted(g, false)).toBe(g)
     expect(setDirected(g, true).directed).toBe(true)
     expect(setWeighted(g, true).weighted).toBe(true)
+  })
+})
+
+describe('carryPositions', () => {
+  it('chép tọa độ theo tên cho đỉnh chưa có tọa độ', () => {
+    const prev = addNode(addNode(createGraph(), { label: 'A', x: 1, y: 2 }), { label: 'B', x: 3, y: 4 })
+    const next = addNode(addNode(addNode(createGraph(), { label: 'B' }), { label: 'A', x: 9, y: 9 }), {
+      label: 'C',
+    })
+    const out = carryPositions(prev, next)
+    expect(out.nodes.map((n) => [n.label, n.x, n.y])).toEqual([
+      ['B', 3, 4],
+      ['A', 9, 9],
+      ['C', undefined, undefined],
+    ])
+    expect(carryPositions(prev, createGraph())).toEqual(createGraph())
   })
 })
