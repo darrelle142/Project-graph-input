@@ -1,0 +1,298 @@
+# Graph Input Lab — Lộ trình dự án
+
+Web app để **nhập đồ thị theo nhiều cách**, đo xem cách nào giúp người dùng nhanh và ít sai nhất, sau đó **chạy 3 thuật toán đồ thị** và **trực quan hóa kết quả bằng hoạt ảnh từng bước** thay vì chỉ in ra chữ.
+
+- **Câu hỏi nghiên cứu:** Với cùng một đồ thị, phương thức nhập nào cho thời gian nhập ngắn nhất, ít lỗi nhất và được người dùng đánh giá dễ dùng nhất? Kết quả có đổi theo kích thước đồ thị (nhỏ/vừa/lớn) và loại đồ thị (thưa/dày, có hướng/vô hướng, có trọng số) không?
+- **Sản phẩm cuối:** website chạy trên GitHub Pages, mã nguồn trên GitHub, báo cáo nghiên cứu và video demo.
+
+---
+
+## Tổng quan các chặng
+
+| Chặng | Nội dung | Thời lượng gợi ý | Kết quả bàn giao |
+|---|---|---|---|
+| 0 | Khởi tạo & khảo sát | 1 tuần | Repo, khung dự án, bảng so sánh công cụ có sẵn |
+| 1 | Lõi dữ liệu đồ thị | 1 tuần | Model `Graph`, parser/serializer, unit test |
+| 2 | Các phương thức nhập liệu | 2–3 tuần | 6 cách nhập, đồng bộ hai chiều |
+| 3 | Engine thuật toán & trace | 1–2 tuần | 3 thuật toán xuất ra chuỗi sự kiện |
+| 4 | Trực quan hóa & trình phát | 2–3 tuần | Player từng bước, 3 kiểu hiển thị riêng |
+| 5 | Nghiên cứu người dùng | 1–2 tuần | Dữ liệu đo, phân tích, kết luận |
+| 6 | Kiểm thử, hoàn thiện, triển khai | 1 tuần | E2E test, a11y, deploy GitHub Pages |
+| 7 | Báo cáo & demo | 1 tuần | Báo cáo, slide, video |
+
+Tổng khoảng 10–14 tuần. Nếu thiếu thời gian, chặng 2 có thể rút còn 4 phương thức (bỏ 2.5 và 2.6).
+
+---
+
+## Công nghệ
+
+| Phần | Lựa chọn | Lý do |
+|---|---|---|
+| Khung | **React 19 + TypeScript + Vite** | Build tĩnh, deploy thẳng lên GitHub Pages, không cần server |
+| State | **Zustand** (hoặc Context + reducer) | Một store đồ thị dùng chung cho mọi cách nhập |
+| Bố cục đồ thị | **d3-force** (chỉ phần tính toán layout) | Tự sắp đỉnh, còn phần vẽ do mình kiểm soát |
+| Vẽ | **SVG tự viết**, chuyển sang Canvas nếu > 300 đỉnh | Hoạt ảnh tùy biến hoàn toàn |
+| Hoạt ảnh | CSS transition + `requestAnimationFrame` | Nhẹ, không phụ thuộc thư viện nặng |
+| Soạn văn bản | **CodeMirror 6** | Tô màu cú pháp, báo lỗi theo dòng |
+| Unit test | **Vitest** | Chạy chung cấu hình với Vite |
+| E2E test | **Playwright (Python)** | Theo skill `webapp-testing` |
+| CI/CD | **GitHub Actions** → GitHub Pages | Mỗi lần push lên `main` tự deploy |
+
+### Skill tham khảo (trong `../.agents/skills/`)
+
+| Skill | Áp dụng ở chặng | Dùng để |
+|---|---|---|
+| `frontend-design` | 0, 2, 4 | Chọn hướng thẩm mỹ riêng, tránh giao diện "mẫu AI": lập bảng màu 4–6 mã hex, font, wireframe ASCII trước khi code |
+| `vercel-composition-patterns` | 2, 4 | Compound component cho editor và player, tránh prop boolean lan tràn |
+| `vercel-react-best-practices` | 2, 4, 6 | Tránh re-render khi kéo đỉnh (`rerender-use-ref-transient-values`), `useDeferredValue` cho ô nhập văn bản, lazy load từng thuật toán (`bundle-dynamic-imports`), giảm độ chính xác tọa độ SVG |
+| `webapp-testing` | 5, 6 | Script Playwright kiểm thử luồng nhập và chụp ảnh màn hình |
+| `avoid-ai-writing` | 7 | Rà lại báo cáo và README cho văn phong tự nhiên |
+
+---
+
+## Chặng 0 — Khởi tạo & khảo sát
+
+**Mục tiêu:** có repo chạy được và hiểu các công cụ hiện có làm gì tốt, làm gì dở.
+
+- [ ] Tạo repo GitHub, đẩy thư mục `graph-input-lab/` lên.
+- [ ] `npm create vite@latest . -- --template react-ts`, thêm ESLint, Prettier, Vitest.
+- [ ] Tạo GitHub Project (bảng Kanban) với milestone ứng với từng chặng; mỗi checkbox trong file này thành một issue.
+- [ ] Khảo sát 4–5 công cụ: VisuAlgo, Graph Online, CS Academy Graph Editor, Graphviz Online, draw.io. Ghi lại họ hỗ trợ những cách nhập nào, xuất ra định dạng gì, điểm khó chịu khi dùng.
+- [ ] Viết `docs/design-plan.md` theo skill `frontend-design`: chủ đề, bảng màu, font, wireframe ASCII cho 3 vùng chính (vùng nhập, canvas, bảng điều khiển thuật toán).
+
+**Xong khi:** `npm run dev` chạy, CI build xanh, có file khảo sát và design plan.
+
+---
+
+## Chặng 1 — Lõi dữ liệu đồ thị
+
+**Mục tiêu:** một model duy nhất mà mọi cách nhập đều đọc/ghi vào. Đây là nền để đồng bộ hai chiều ở chặng 2.
+
+```ts
+type NodeId = string;
+interface GraphNode { id: NodeId; label: string; x?: number; y?: number }
+interface GraphEdge { id: string; from: NodeId; to: NodeId; weight?: number; capacity?: number }
+interface Graph { directed: boolean; weighted: boolean; nodes: GraphNode[]; edges: GraphEdge[] }
+```
+
+- [ ] Các thao tác thuần (pure function): thêm/xóa/sửa đỉnh, cạnh, đổi hướng, đổi trọng số.
+- [ ] Undo/redo bằng lịch sử các thao tác (command pattern).
+- [ ] Parser và serializer cho từng định dạng:
+  - Danh sách cạnh: `A B 5`
+  - Định dạng thi lập trình: dòng đầu `n m`, sau đó `m` dòng `u v w`
+  - Ma trận kề
+  - Danh sách kề: `A: B(5), C(2)`
+  - JSON của chính app
+  - DOT (Graphviz) ở mức cơ bản
+- [ ] Parser trả về **lỗi có số dòng, số cột và gợi ý sửa**, không chỉ báo "sai định dạng".
+- [ ] Hàm kiểm tra tính hợp lệ cho từng thuật toán (ví dụ Dijkstra không chấp nhận trọng số âm, max-flow cần đồ thị có hướng với capacity).
+- [ ] Unit test: parse → serialize → parse phải ra cùng đồ thị (round-trip) cho mọi định dạng.
+
+**Xong khi:** độ phủ test của thư mục `core/` ≥ 90%, round-trip đúng cho mọi định dạng.
+
+---
+
+## Chặng 2 — Các phương thức nhập liệu (trọng tâm nghiên cứu)
+
+**Mục tiêu:** xây 6 cách nhập, cùng ghi vào một store. Sửa ở chỗ nào thì các chỗ khác cập nhật ngay, nên người dùng có thể phối hợp nhiều cách.
+
+| # | Phương thức | Cách hoạt động | Giả thuyết |
+|---|---|---|---|
+| 2.1 | **Vẽ trực tiếp** | Double-click tạo đỉnh, kéo từ đỉnh này sang đỉnh khác để tạo cạnh, double-click cạnh để sửa trọng số | Nhanh nhất với đồ thị nhỏ (< 10 đỉnh), người mới dễ dùng |
+| 2.2 | **Văn bản danh sách cạnh** | Ô CodeMirror, gõ `A B 5`, đồ thị hiện ngay bên cạnh, dòng lỗi gạch đỏ | Nhanh nhất với đồ thị vừa/lớn, hợp với người quen lập trình |
+| 2.3 | **Ma trận kề** | Bảng ô nhập; nhập ô `[i][j]` thì ô `[j][i]` tự điền nếu vô hướng; dùng phím mũi tên để di chuyển | Dễ sai với đồ thị lớn, hợp với đồ thị dày |
+| 2.4 | **Danh sách kề dạng form** | Mỗi đỉnh một dòng, thêm đỉnh kề bằng ô có gợi ý tự hoàn thành (autocomplete) | Ít lỗi cú pháp nhất |
+| 2.5 | **Import file / dán** | Kéo thả file `.txt` `.json` `.csv` `.dot`, hoặc dán thẳng, tự nhận diện định dạng | Phục vụ người đã có sẵn dữ liệu |
+| 2.6 | **Sinh mẫu** | Chọn loại (lưới, cây, đồ thị đầy đủ, hai phía, DAG, ngẫu nhiên kèm mật độ) và tham số | Tạo nhanh dữ liệu để thử thuật toán |
+
+Chi tiết cần làm:
+
+- [ ] Store dùng chung, mỗi editor là một "view" của store (theo `vercel-composition-patterns`: `state-decouple-implementation`, `state-lift-state`).
+- [ ] Compound component, ví dụ `<GraphEditor.Canvas/>`, `<GraphEditor.TextPanel/>`, `<GraphEditor.Matrix/>`, để ghép bố cục tùy ý.
+- [ ] Ô văn bản dùng `useDeferredValue` để gõ không bị giật khi đồ thị lớn.
+- [ ] Khi kéo đỉnh, lưu tọa độ tạm trong `ref` và chỉ commit vào store khi thả chuột.
+- [ ] Thanh trạng thái luôn hiện: số đỉnh, số cạnh, có hướng hay không, có trọng số hay không, và các cảnh báo (cạnh trùng, khuyên, đỉnh cô lập).
+- [ ] Phím tắt: `Ctrl+Z`/`Ctrl+Y`, `Delete`, `N` (đỉnh mới), `E` (chế độ nối cạnh).
+- [ ] **Ghi log tương tác** (chỉ lưu cục bộ, có nút bật/tắt): thời điểm bắt đầu/kết thúc, số thao tác, số lần undo, số lỗi parser. Đây là dữ liệu cho chặng 5.
+- [ ] Lưu đồ thị vào `localStorage` (có số phiên bản schema) và chia sẻ qua URL (đồ thị nén vào hash).
+
+**Xong khi:** cả 6 cách cùng sửa một đồ thị mà không lệch nhau; có test kiểm tra đồng bộ (sửa ở ma trận → văn bản đổi theo).
+
+---
+
+## Chặng 3 — Engine thuật toán & trace
+
+**Mục tiêu:** thuật toán không vẽ gì cả. Nó chỉ sinh ra một **chuỗi sự kiện (trace)**, và lớp hiển thị phát lại chuỗi đó. Nhờ vậy dễ test, tua tới/lui được, và có thể đổi kiểu hiển thị mà không động vào thuật toán.
+
+```ts
+type TraceEvent =
+  | { type: 'visit'; node: NodeId }
+  | { type: 'relax'; edge: string; oldDist: number; newDist: number }
+  | { type: 'push-stack'; node: NodeId } | { type: 'pop-stack'; node: NodeId }
+  | { type: 'augment'; path: string[]; amount: number }
+  | { type: 'found-scc'; nodes: NodeId[] }
+  | { type: 'line'; pseudocodeLine: number }   // dòng mã giả đang chạy
+  | { type: 'note'; text: string };            // lời giải thích bằng tiếng Việt
+
+function* dijkstra(g: Graph, params: { source: NodeId; target?: NodeId }): Generator<TraceEvent, Result>
+```
+
+### 3 thuật toán đề xuất
+
+| Thuật toán | Tham số người dùng nhập | Điều kiện đầu vào | Kết quả |
+|---|---|---|---|
+| **Dijkstra** (tìm đường ngắn nhất) | Đỉnh nguồn, đỉnh đích (tùy chọn) | Trọng số không âm | Khoảng cách tới mọi đỉnh, cây đường đi ngắn nhất |
+| **Dinic / Edmonds-Karp** (luồng cực đại) | Đỉnh phát `s`, đỉnh thu `t`, capacity mỗi cạnh | Có hướng, capacity ≥ 0 | Giá trị luồng cực đại, luồng trên từng cạnh, lát cắt hẹp nhất |
+| **Tarjan** (thành phần liên thông mạnh) | Đỉnh bắt đầu DFS (tùy chọn), bật/tắt chế độ tìm cầu & khớp cho đồ thị vô hướng | Có hướng (SCC) hoặc vô hướng (cầu/khớp) | Các SCC, đồ thị nén (condensation) |
+
+Phương án thay thế nếu muốn đổi: A* (thêm tham số heuristic), Bellman-Ford (cho trọng số âm, phát hiện chu trình âm), Kruskal/Prim (cây khung nhỏ nhất), Hopcroft-Karp (ghép cặp).
+
+- [ ] Viết 3 thuật toán dưới dạng generator.
+- [ ] Form tham số sinh tự động từ một schema khai báo cho mỗi thuật toán; chọn đỉnh bằng dropdown **hoặc bấm thẳng lên canvas**.
+- [ ] Kiểm tra điều kiện trước khi chạy, báo lỗi cụ thể (ví dụ: "Cạnh C→D có trọng số -2. Dijkstra cần trọng số không âm, hãy thử Bellman-Ford").
+- [ ] Unit test đối chiếu kết quả với lời giải đúng trên 20+ đồ thị mẫu, gồm cả trường hợp biên: đồ thị rỗng, một đỉnh, không liên thông, `s = t`.
+- [ ] Lazy load từng thuật toán (`bundle-dynamic-imports`), chỉ tải khi người dùng chọn.
+
+**Xong khi:** cả 3 thuật toán qua toàn bộ test, trace phát lại cho ra đúng kết quả cuối cùng.
+
+---
+
+## Chặng 4 — Trực quan hóa & trình phát
+
+**Mục tiêu:** người xem hiểu thuật toán đang nghĩ gì ở từng bước. Mỗi thuật toán có một ẩn dụ hình ảnh riêng.
+
+### Trình phát dùng chung
+
+- [ ] Thanh timeline: play/pause, bước tới, bước lùi, kéo để tua, chỉnh tốc độ 0.25×–4×.
+- [ ] Panel mã giả: dòng đang chạy được tô sáng, đồng bộ với sự kiện `line`.
+- [ ] Panel "đang xảy ra gì": một câu tiếng Việt cho mỗi bước, ví dụ "Cạnh B→E giảm khoảng cách của E từ 9 xuống 6".
+- [ ] Panel cấu trúc dữ liệu: hàng đợi ưu tiên, ngăn xếp, đồ thị dư (residual), tùy thuật toán.
+- [ ] Phím tắt: `Space` phát/dừng, `←` `→` lùi/tới một bước.
+- [ ] Tôn trọng `prefers-reduced-motion`: khi bật thì chuyển cảnh tức thì, không có hạt chuyển động.
+
+### Hiển thị riêng cho từng thuật toán
+
+**Dijkstra — "Sóng lan":**
+- Từ đỉnh nguồn phát ra vòng sóng lan dần; đỉnh nào được chốt khoảng cách thì "đông cứng" lại và đổi màu theo dải nhiệt (gần thì nóng, xa thì lạnh).
+- Mỗi lần relax cạnh, một chấm sáng chạy dọc cạnh; nếu khoảng cách giảm, nhãn số trên đỉnh lật như bảng giờ tàu.
+- Kết thúc: đường ngắn nhất tới đích sáng lên và có hạt chạy dọc theo; các cạnh không thuộc cây đường đi mờ đi.
+- Thêm: biểu đồ cột nhỏ so sánh khoảng cách các đỉnh.
+
+**Max-flow — "Đường ống":**
+- Mỗi cạnh vẽ như một ống, độ dày tỉ lệ với capacity, phần nước bên trong tỉ lệ với luồng hiện tại (ví dụ `3/5` thì đầy 60%).
+- Mỗi đường tăng luồng (augmenting path) được tô sáng, rồi các hạt nước chảy từ `s` tới `t` dọc đường đó.
+- Ống đầy (bão hòa) chuyển sang màu cảnh báo.
+- Kết thúc: vẽ một đường cắt đi qua các cạnh của **lát cắt hẹp nhất**, chia đồ thị thành hai vùng S và T với hai màu nền, kèm chú thích "luồng cực đại = lát cắt hẹp nhất = X".
+- Nút bật/tắt xem đồ thị dư (residual) với các cạnh ngược.
+
+**Tarjan — "Ngăn xếp và vùng bao":**
+- Bên cạnh canvas có một cột ngăn xếp: đỉnh được đẩy vào thì trượt lên, lấy ra thì rơi xuống.
+- Mỗi đỉnh hiển thị cặp `index / low`; khi `low` được cập nhật, có mũi tên cong chỉ về cạnh ngược gây ra cập nhật đó.
+- Khi tìm thấy một SCC, các đỉnh của nó được bao bởi một vùng màu mềm (convex hull).
+- Kết thúc: nút "Nén đồ thị" làm mỗi SCC co lại thành một đỉnh lớn, cho ra đồ thị nén dạng DAG.
+- Chế độ vô hướng: cầu nhấp nháy rồi đứt đôi, khớp hiện viền đứt đoạn.
+
+### Tính năng bổ sung (nếu còn thời gian)
+
+- [ ] So sánh song song: chạy cùng thuật toán trên 2 đồ thị, hoặc 2 thuật toán (Edmonds-Karp và Dinic) trên cùng một đồ thị, đếm số bước.
+- [ ] Xuất kết quả: ảnh PNG/SVG, GIF hoạt ảnh, file JSON kết quả.
+- [ ] Chế độ đố vui: dừng ở một bước và hỏi "đỉnh nào sẽ được chốt tiếp theo?".
+
+**Xong khi:** người chưa học thuật toán xem demo và giải thích lại được ý chính (thử với 2–3 bạn).
+
+---
+
+## Chặng 5 — Nghiên cứu người dùng
+
+**Mục tiêu:** trả lời câu hỏi nghiên cứu bằng số liệu thật, không chỉ cảm tính.
+
+### Thiết kế thí nghiệm
+
+- **Người tham gia:** 10–20 bạn, chia nhóm có/không có nền tảng lập trình.
+- **Bài tập:** nhập lại 3 đồ thị cho sẵn (dưới dạng ảnh in trên giấy):
+  - Nhỏ: 6 đỉnh, 8 cạnh
+  - Vừa: 15 đỉnh, 25 cạnh, có trọng số
+  - Lớn: 30 đỉnh, 60 cạnh
+- **Mỗi người** dùng ít nhất 3 phương thức. Đảo thứ tự phương thức giữa các người (Latin square) để loại bỏ hiệu ứng "làm sau thì quen tay".
+- **Chế độ thí nghiệm trong app:** bấm giờ tự động, so sánh đồ thị nhập vào với đáp án và đếm số cạnh sai/thiếu.
+
+### Chỉ số đo
+
+| Chỉ số | Cách đo |
+|---|---|
+| Thời gian hoàn thành | Log tự động |
+| Độ chính xác | Số cạnh/đỉnh sai so với đáp án |
+| Số thao tác, số lần undo | Log tự động |
+| Mức độ dễ dùng | Bảng hỏi SUS (System Usability Scale, 10 câu) |
+| Cảm nhận tải nhận thức | NASA-TLX rút gọn |
+| Ý kiến định tính | 3 câu hỏi mở sau buổi thử |
+
+- [ ] Viết kịch bản buổi thử và phiếu đồng ý tham gia.
+- [ ] Chạy thử với 2 người, sửa kịch bản.
+- [ ] Thu dữ liệu, xuất CSV từ app.
+- [ ] Phân tích: bảng trung bình/độ lệch chuẩn, biểu đồ hộp (box plot) theo phương thức × kích thước đồ thị; nếu đủ mẫu thì kiểm định Friedman hoặc Wilcoxon.
+- [ ] Dùng kết quả để sửa app, ví dụ đặt phương thức tốt nhất làm mặc định theo kích thước đồ thị.
+
+**Xong khi:** có `docs/user-study.md` với số liệu, biểu đồ và kết luận.
+
+---
+
+## Chặng 6 — Kiểm thử, hoàn thiện, triển khai
+
+- [ ] E2E bằng Playwright theo skill `webapp-testing`:
+  - Nhập đồ thị bằng từng phương thức → kiểm tra số đỉnh/cạnh.
+  - Chạy từng thuật toán → kiểm tra kết quả cuối hiện đúng.
+  - Chụp ảnh màn hình các trạng thái chính để làm tư liệu báo cáo.
+- [ ] Hiệu năng: đồ thị 300 đỉnh vẫn kéo mượt; đo bằng React Profiler và đối chiếu các quy tắc `rerender-*`.
+- [ ] Khả năng truy cập: có focus bàn phím, nhãn ARIA cho nút điều khiển, đủ độ tương phản; không dùng màu làm tín hiệu duy nhất (thêm nét đứt, ký hiệu).
+- [ ] Responsive: trên điện thoại ít nhất phải xem được và chạy được thuật toán.
+- [ ] GitHub Actions: lint → test → build → deploy GitHub Pages.
+- [ ] Rà lại giao diện theo phần "Restraint and self-critique" của `frontend-design`.
+
+**Xong khi:** CI xanh, link GitHub Pages hoạt động, không có lỗi trong console.
+
+---
+
+## Chặng 7 — Báo cáo & demo
+
+- [ ] Báo cáo: đặt vấn đề → khảo sát → thiết kế → cài đặt → nghiên cứu người dùng → kết luận và hướng phát triển.
+- [ ] README có ảnh GIF demo, link web, hướng dẫn chạy local.
+- [ ] Video demo 3–5 phút: nhập đồ thị bằng 2–3 cách, chạy cả 3 thuật toán.
+- [ ] Slide thuyết trình.
+- [ ] Rà văn phong bằng skill `avoid-ai-writing`.
+
+---
+
+## Cấu trúc thư mục dự kiến
+
+```
+graph-input-lab/
+├── .github/workflows/deploy.yml
+├── docs/
+│   ├── survey.md            # khảo sát công cụ có sẵn (chặng 0)
+│   ├── design-plan.md       # bảng màu, font, wireframe (chặng 0)
+│   └── user-study.md        # nghiên cứu người dùng (chặng 5)
+├── src/
+│   ├── core/                # model Graph, thao tác, undo/redo, kiểm tra hợp lệ
+│   │   └── formats/         # parser/serializer cho từng định dạng
+│   ├── store/               # store dùng chung
+│   ├── input/               # canvas, text, matrix, adjacency, import, generator
+│   ├── algorithms/          # dijkstra, maxflow, tarjan (generator + schema tham số)
+│   ├── player/              # timeline, mã giả, panel giải thích
+│   ├── viz/                 # renderer SVG + hiệu ứng riêng cho từng thuật toán
+│   ├── study/               # chế độ thí nghiệm, log, xuất CSV
+│   └── app/                 # layout, routing, theme
+├── tests/
+│   ├── unit/                # Vitest
+│   └── e2e/                 # Playwright (Python)
+
+├── README.md
+└── ROADMAP.md
+```
+
+## Quy ước làm việc với GitHub
+
+- Nhánh `main` luôn chạy được; mỗi tính năng làm trên nhánh `feat/<tên>` rồi mở pull request.
+- Commit theo Conventional Commits: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`.
+- Mỗi chặng là một milestone, mỗi checkbox là một issue. Đóng milestone khi đạt tiêu chí "Xong khi".
+- Gắn tag `v0.<chặng>` khi xong mỗi chặng để dễ quay lại khi viết báo cáo.
