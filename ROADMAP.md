@@ -80,18 +80,22 @@ interface GraphEdge { id: string; from: NodeId; to: NodeId; weight?: number; cap
 interface Graph { directed: boolean; weighted: boolean; nodes: GraphNode[]; edges: GraphEdge[] }
 ```
 
-- [ ] Các thao tác thuần (pure function): thêm/xóa/sửa đỉnh, cạnh, đổi hướng, đổi trọng số.
-- [ ] Undo/redo bằng lịch sử các thao tác (command pattern).
-- [ ] Parser và serializer cho từng định dạng:
+- [x] Các thao tác thuần (pure function): thêm/xóa/sửa đỉnh, cạnh, đổi hướng, đổi trọng số. *(`src/core/operations.ts`)*
+- [x] Undo/redo. *(`src/core/history.ts`: lưu ảnh chụp trạng thái thay vì command pattern, vì đồ thị bất biến nên mỗi ảnh chụp dùng chung phần không đổi và rất rẻ)*
+- [x] Parser và serializer cho từng định dạng *(`src/core/formats/`)*:
   - Danh sách cạnh: `A B 5`
   - Định dạng thi lập trình: dòng đầu `n m`, sau đó `m` dòng `u v w`
   - Ma trận kề
   - Danh sách kề: `A: B(5), C(2)`
   - JSON của chính app
   - DOT (Graphviz) ở mức cơ bản
-- [ ] Parser trả về **lỗi có số dòng, số cột và gợi ý sửa**, không chỉ báo "sai định dạng".
-- [ ] Hàm kiểm tra tính hợp lệ cho từng thuật toán (ví dụ Dijkstra không chấp nhận trọng số âm, max-flow cần đồ thị có hướng với capacity).
-- [ ] Unit test: parse → serialize → parse phải ra cùng đồ thị (round-trip) cho mọi định dạng.
+- [x] Tự nhận diện định dạng khi dán/import *(`formats/registry.ts`)*; chỉ thị `# directed` / `# undirected` dùng chung cho các định dạng văn bản.
+- [x] Parser trả về **lỗi có số dòng, số cột và gợi ý sửa**, không chỉ báo "sai định dạng".
+- [x] Hàm kiểm tra tính hợp lệ cho từng thuật toán *(`src/core/validation.ts`)* (ví dụ Dijkstra không chấp nhận trọng số âm, max-flow cần đồ thị có hướng với capacity).
+- [x] Unit test: parse → serialize → parse phải ra cùng đồ thị (round-trip) cho mọi định dạng.
+- [x] So sánh hai đồ thị theo tên đỉnh *(`src/core/canonical.ts`)*, dùng lại ở chặng 5 để chấm bài nhập.
+
+> Kết quả: 138 test, độ phủ `src/core` 99,7% dòng / 95,5% nhánh. CI chạy `npm run test:coverage` với ngưỡng 90%.
 
 **Xong khi:** độ phủ test của thư mục `core/` ≥ 90%, round-trip đúng cho mọi định dạng.
 
@@ -288,8 +292,7 @@ graph-input-lab/
 │   ├── study/               # chế độ thí nghiệm, log, xuất CSV
 │   └── app/                 # layout, routing, theme
 ├── tests/
-│   ├── unit/                # Vitest
-│   └── e2e/                 # Playwright (Python)
+│   └── e2e/                 # Playwright (Python); unit test (Vitest) đặt cạnh file nguồn: *.test.ts
 
 ├── README.md
 └── ROADMAP.md

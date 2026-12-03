@@ -18,3 +18,10 @@ describe('App', () => {
     expect(tab).toHaveAttribute('aria-selected', 'true')
   })
 })
+
+describe('App + core', () => {
+  it('thanh trạng thái lấy từ đồ thị mẫu đã qua parser', () => {
+    render(<App />)
+    expect(screen.getByText('5 đỉnh, 6 cạnh, vô hướng, có trọng số')).toBeInTheDocument()
+  })
+})

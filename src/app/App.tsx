@@ -1,5 +1,7 @@
 import { useState, type CSSProperties } from 'react'
+import { graphSummary } from '../core/analysis.ts'
 import { SampleGraph } from './SampleGraph.tsx'
+import { sampleGraph } from './sampleData.ts'
 import { useTheme } from './useTheme.ts'
 
 const INPUT_METHODS = ['Vẽ', 'Văn bản', 'Ma trận kề', 'Danh sách kề', 'Import file', 'Sinh mẫu'] as const
@@ -13,12 +15,13 @@ const ALGORITHMS = [
 export default function App() {
   const [method, setMethod] = useState<(typeof INPUT_METHODS)[number]>('Vẽ')
   const { theme, toggleTheme } = useTheme()
+  const [graph] = useState(sampleGraph)
 
   return (
     <div className="app">
       <header className="topbar">
         <h1>Graph Input Lab</h1>
-        <p className="graph-status">5 đỉnh, 6 cạnh, vô hướng, có trọng số</p>
+        <p className="graph-status">{graphSummary(graph)}</p>
         <button type="button" className="theme-toggle" onClick={toggleTheme}>
           {theme === 'dark' ? 'Giấy trắng' : 'Bảng đen'}
         </button>
@@ -45,7 +48,7 @@ export default function App() {
       </section>
 
       <main className="canvas" aria-label="Canvas đồ thị">
-        <SampleGraph />
+        <SampleGraph graph={graph} highlight="A" />
         <p className="canvas-hint">Bấm đúp vào giấy để thêm đỉnh (sắp có)</p>
       </main>
 
