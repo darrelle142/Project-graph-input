@@ -119,6 +119,24 @@ export function GeneratorPanel() {
         </label>
       </div>
 
+      {p.kind === 'bipartite' && p.directed && (
+        <div>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={p.leftToRight ?? true}
+              onChange={(e) => set({ leftToRight: e.target.checked })}
+            />
+            Chỉ nối từ trái sang phải
+          </label>
+          <p className="hint">
+            {(p.leftToRight ?? true)
+              ? 'Dạng hay gặp trong bài ghép cặp và luồng. Bỏ chọn để có cạnh theo cả hai chiều.'
+              : 'Mỗi cặp trái–phải có thể có cạnh theo cả hai chiều, mỗi chiều với xác suất bằng mật độ.'}
+          </p>
+        </div>
+      )}
+
       {(p.weighted || p.kind === 'flow-network') && (
         <div className="field-row">
           <NumberField
