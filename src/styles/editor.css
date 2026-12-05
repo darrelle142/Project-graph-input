@@ -649,3 +649,19 @@ th:hover .row-remove,
   width: 100%;
   margin-top: 0.5rem;
 }
+
+/* Ô chứa nhiều cạnh trùng: ma trận chỉ hiện được một số, nên đánh dấu số cạnh ở góc ô. */
+.matrix td.is-multi {
+  position: relative;
+  background: color-mix(in srgb, var(--hl-pink) 22%, transparent);
+}
+
+.cell-multi {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 0.65rem;
+  line-height: 1;
+  color: var(--graphite);
+  pointer-events: none;
+}

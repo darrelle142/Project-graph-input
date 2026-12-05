@@ -64,6 +64,16 @@ describe('ma trận kề', () => {
     expect(screen.getByLabelText('Cạnh A tới C')).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('cạnh trùng: ô được đánh dấu số cạnh, có thông báo', () => {
+    setup(<MatrixEditor />, 'A B 4\nB A 1\nA B 6\nB C 1')
+    const ab = screen.getByLabelText('Cạnh A tới B, 3 cạnh trùng')
+    expect(ab).toHaveValue('4')
+    expect(ab).toHaveAttribute('title', expect.stringContaining('4, 1, 6'))
+    expect(screen.getByLabelText('Cạnh B tới A, 3 cạnh trùng')).toBeInTheDocument()
+    expect(screen.getAllByText('×3')).toHaveLength(2)
+    expect(screen.getByText(/Có 1 cặp đỉnh nối bằng nhiều cạnh trùng/)).toBeInTheDocument()
+  })
+
   it('di chuyển giữa các ô bằng phím mũi tên', () => {
     setup(<MatrixEditor />)
     const start = screen.getByLabelText('Cạnh A tới A')

@@ -18,6 +18,11 @@ export interface GeneratorParams {
   minWeight?: number
   maxWeight?: number
   seed?: number
+  /**
+   * Hai phía có hướng: true (mặc định) thì mọi cạnh đi từ trái sang phải, dạng hay dùng cho
+   * ghép cặp và luồng. false thì mỗi cặp có thể có cạnh theo cả hai chiều.
+   */
+  leftToRight?: boolean
 }
 
 export interface GeneratorInfo {
@@ -55,6 +60,8 @@ export function createRng(seed: number) {
 
 const clampInt = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)))
 const round = (v: number) => Math.round(v * 10) / 10
+/** Khoảng cách tối thiểu giữa hai tâm đỉnh (đường kính đỉnh là 40). */
+const GAP = 56
 
 export function generateGraph(p: GeneratorParams): Graph {
   const info = GENERATORS[p.kind]
@@ -83,18 +90,26 @@ export function generateGraph(p: GeneratorParams): Graph {
     if (weighted) edge.weight = lo + Math.floor(rng() * (hi - lo + 1))
     edges.push(edge)
   }
-  const circle = (count: number, cx = 400, cy = 250, r = Math.min(200, 40 + count * 12)) =>
-    Array.from({ length: count }, (_, i) => {
+  // Vòng tròn đủ lớn để hai đỉnh kề nhau cách nhau ít nhất GAP.
+  const circle = (count: number, cx = 400, cy = 250) => {
+    const r = Math.max(Math.min(200, 40 + count * 12), (count * GAP) / (2 * Math.PI))
+    return Array.from({ length: count }, (_, i) => {
       const a = (2 * Math.PI * i) / count - Math.PI / 2
       return addNode(labelForIndex(i), cx + r * Math.cos(a), cy + r * Math.sin(a))
     })
+  }
 
   switch (p.kind) {
     case 'path': {
-      const step = Math.min(110, 700 / Math.max(1, n - 1))
-      const ids = Array.from({ length: n }, (_, i) =>
-        addNode(labelForIndex(i), 50 + i * step, 250 + (i % 2) * 40),
-      )
+      // Đường dài thì gấp khúc thành nhiều hàng (kiểu rắn bò) thay vì một hàng dài vô tận.
+      const cols = n <= 8 ? n : Math.ceil(Math.sqrt(2 * n))
+      const step = 100
+      const ids = Array.from({ length: n }, (_, i) => {
+        const row = Math.floor(i / cols)
+        const k = i % cols
+        const col = row % 2 === 0 ? k : cols - 1 - k
+        return addNode(labelForIndex(i), 50 + col * step, 250 + row * 90 + (n <= 8 ? (i % 2) * 40 : 0))
+      })
       for (let i = 0; i + 1 < n; i++) addEdge(ids[i], ids[i + 1])
       break
     }
@@ -130,7 +145,11 @@ export function generateGraph(p: GeneratorParams): Graph {
         const k = perLevel.get(d) ?? 0
         perLevel.set(d, k + 1)
         const width = levelSize.get(d)!
-        return addNode(labelForIndex(i), 400 + (k - (width - 1) / 2) * Math.min(90, 760 / width), 50 + d * 90)
+        return addNode(
+          labelForIndex(i),
+          400 + (k - (width - 1) / 2) * Math.max(GAP, Math.min(90, 760 / width)),
+          50 + d * 90,
+        )
       })
       for (let i = 1; i < n; i++) addEdge(ids[parent[i]], ids[i])
       break
@@ -145,10 +164,15 @@ export function generateGraph(p: GeneratorParams): Graph {
       break
     }
     case 'bipartite': {
-      const gap = (count: number) => Math.min(70, 440 / Math.max(1, count))
+      const gap = (count: number) => Math.max(GAP, Math.min(70, 440 / Math.max(1, count)))
       const left = Array.from({ length: n }, (_, i) => addNode(labelForIndex(i), 200, 40 + i * gap(n)))
       const right = Array.from({ length: m }, (_, j) => addNode(labelForIndex(n + j), 600, 40 + j * gap(m)))
-      for (const a of left) for (const b of right) if (rng() < density) addEdge(a, b)
+      for (const a of left)
+        for (const b of right) {
+          if (rng() < density) addEdge(a, b)
+          // Hai phía có hướng tổng quát: mỗi cặp có thể có cả cạnh phải → trái.
+          if (directed && !(p.leftToRight ?? true) && rng() < density) addEdge(b, a)
+        }
       break
     }
     case 'dag': {
@@ -228,7 +252,7 @@ function placeLayers(nodes: GraphNode[], level: number[]) {
     const k = seen.get(l) ?? 0
     seen.set(l, k + 1)
     const c = count.get(l)!
-    node.x = round(60 + (maxLevel === 0 ? 340 : (l * 680) / maxLevel))
-    node.y = round(250 + (k - (c - 1) / 2) * Math.min(90, 440 / c))
+    node.x = round(60 + (maxLevel === 0 ? 340 : l * Math.max(1.5 * GAP, 680 / maxLevel)))
+    node.y = round(250 + (k - (c - 1) / 2) * Math.max(GAP, Math.min(90, 440 / c)))
   })
 }

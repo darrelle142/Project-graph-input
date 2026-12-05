@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { parseEdgeList } from '../core/formats/edgeList.ts'
-import { edgeCurvatures, edgeGeometry, loopGeometry } from './geometry.ts'
+import { generateGraph } from '../core/generators.ts'
+import type { Graph } from '../core/types.ts'
+import { edgeCurvatures, edgeGeometry, loopGeometry, NODE_RADIUS } from './geometry.ts'
 import { placeMissingNodes, relayout, WORLD } from './layout.ts'
 
 const inWorld = (n: { x?: number; y?: number }) =>
   n.x! >= 0 && n.x! <= WORLD.width && n.y! >= 0 && n.y! <= WORLD.height
+
+/** Khoảng cách nhỏ nhất giữa hai tâm đỉnh. */
+function minGap(g: Graph) {
+  let best = Infinity
+  for (let i = 0; i < g.nodes.length; i++)
+    for (let j = i + 1; j < g.nodes.length; j++) {
+      const [a, b] = [g.nodes[i], g.nodes[j]]
+      best = Math.min(best, Math.hypot(a.x! - b.x!, a.y! - b.y!))
+    }
+  return best
+}
 
 describe('layout', () => {
   it('bố trí toàn bộ khi chưa đỉnh nào có tọa độ, nằm trong khung', () => {
@@ -30,10 +43,17 @@ describe('layout', () => {
     expect(placeMissingNodes(g)).toBe(g)
   })
 
-  it('relayout co đồ thị vào khung', () => {
+  it('relayout kéo đồ thị nhỏ về giữa khung', () => {
     const g = parseEdgeList('A B\nB C').graph
     const far = { ...g, nodes: g.nodes.map((n, i) => ({ ...n, x: i * 5000, y: -3000 })) }
     expect(relayout(far).nodes.every(inWorld)).toBe(true)
+  })
+
+  it('đồ thị nhiều đỉnh không bị ép tới mức các đỉnh đè lên nhau', () => {
+    const dense = generateGraph({ kind: 'random', n: 100, density: 0.3, seed: 2026 })
+    expect(minGap(placeMissingNodes(dense))).toBeGreaterThan(2 * NODE_RADIUS)
+    const sparse = generateGraph({ kind: 'random', n: 200, density: 0.002, seed: 7 })
+    expect(minGap(relayout(placeMissingNodes(sparse)))).toBeGreaterThan(2 * NODE_RADIUS)
   })
 })
 

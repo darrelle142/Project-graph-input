@@ -65,4 +65,16 @@ describe('canvas và phím tắt', () => {
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(screen.getByText('S', { selector: 'text' })).toBeInTheDocument()
   })
+
+  it('bấm đúp vào đỉnh khi svg đang giữ con trỏ vẫn mở ô sửa tên, không thêm đỉnh', () => {
+    render(<App />)
+    // Trên trình duyệt thật, pointer capture khiến dblclick rơi vào svg chứ không vào đỉnh.
+    const circle = screen.getByText('B', { selector: 'text' }).previousElementSibling!
+    fireEvent.doubleClick(screen.getByRole('application'), {
+      clientX: Number(circle.getAttribute('cx')) + 5,
+      clientY: Number(circle.getAttribute('cy')) - 5,
+    })
+    expect(screen.getByLabelText('Tên đỉnh')).toHaveValue('B')
+    expect(screen.getByText(/^5 đỉnh/)).toBeInTheDocument()
+  })
 })

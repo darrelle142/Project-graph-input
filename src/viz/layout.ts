@@ -40,7 +40,11 @@ function simulate(g: Graph, nodes: SimNode[], ticks: number) {
   sim.tick(ticks)
 }
 
-/** Co giãn để mọi đỉnh nằm trong khung WORLD. */
+/**
+ * Đưa đồ thị vào giữa khung WORLD. Đồ thị nhỏ được giãn ra cho vừa khung, nhưng không bao giờ
+ * bị ép nhỏ lại: ép nhỏ làm các đỉnh chồng lên nhau. Đồ thị lớn tràn ra ngoài khung,
+ * canvas tự thu nhỏ khi hiển thị.
+ */
 function fitToWorld(nodes: SimNode[]) {
   if (nodes.length === 0) return
   const xs = nodes.map((n) => n.x!)
@@ -48,7 +52,7 @@ function fitToWorld(nodes: SimNode[]) {
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
   const w = WORLD.width - 2 * WORLD.margin
   const h = WORLD.height - 2 * WORLD.margin
-  const k = Math.min(1.5, w / Math.max(1, maxX - minX), h / Math.max(1, maxY - minY))
+  const k = Math.max(1, Math.min(1.5, w / Math.max(1, maxX - minX), h / Math.max(1, maxY - minY)))
   const cx = (minX + maxX) / 2
   const cy = (minY + maxY) / 2
   for (const n of nodes) {

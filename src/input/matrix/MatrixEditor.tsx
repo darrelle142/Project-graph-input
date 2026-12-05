@@ -30,6 +30,11 @@ export function MatrixEditor() {
     return map
   }, [graph])
   const weightOf = new Map(graph.edges.map((e) => [e.id, e.weight ?? 1]))
+  // Ma trận kề chỉ có một ô cho mỗi cặp đỉnh nên không biểu diễn được cạnh trùng.
+  const multiCount = [...cells.entries()].filter(([key, ids]) => {
+    const [i, j] = key.split(',').map(Number)
+    return ids.length > 1 && (graph.directed || i <= j)
+  }).length
 
   const setCell = (i: number, j: number, raw: string) => {
     const key = `${i},${j}`
@@ -102,6 +107,13 @@ export function MatrixEditor() {
           : 'Bấm vào ô (hoặc nhấn Space) để bật/tắt cạnh. Dùng phím mũi tên để di chuyển.'}
         {!graph.directed && ' Đồ thị vô hướng nên ô đối xứng qua đường chéo tự đổi theo.'}
       </p>
+      {multiCount > 0 && (
+        <p className="notice">
+          Có {multiCount} cặp đỉnh nối bằng nhiều cạnh trùng (ô tô hồng, góc ghi ×số cạnh). Ma trận kề chỉ có
+          một ô cho mỗi cặp nên ô chỉ hiện và sửa cạnh đầu tiên. Muốn sửa từng cạnh, dùng Danh sách kề hoặc
+          Văn bản.
+        </p>
+      )}
       {n > LARGE && (
         <p className="notice">
           Ma trận có {n * n} ô. Với đồ thị lớn, nhập bằng văn bản hoặc danh sách kề sẽ nhanh hơn.
@@ -140,8 +152,10 @@ export function MatrixEditor() {
                 {graph.nodes.map((col, j) => {
                   const key = `${i},${j}`
                   const ids = cells.get(key) ?? []
-                  const label = `Cạnh ${row.label} tới ${col.label}`
-                  const cls = i === j ? 'is-diagonal' : undefined
+                  const multi = ids.length > 1
+                  const label = `Cạnh ${row.label} tới ${col.label}${multi ? `, ${ids.length} cạnh trùng` : ''}`
+                  const cls =
+                    [i === j && 'is-diagonal', multi && 'is-multi'].filter(Boolean).join(' ') || undefined
                   if (!graph.weighted) {
                     return (
                       <td key={col.id} className={cls}>
@@ -169,7 +183,9 @@ export function MatrixEditor() {
                         aria-label={label}
                         aria-invalid={error?.cell === key ? true : undefined}
                         title={
-                          ids.length > 1 ? `${ids.length} cạnh trùng, ô này sửa cạnh đầu tiên` : undefined
+                          multi
+                            ? `${ids.length} cạnh trùng, trọng số: ${ids.map((id) => formatNumber(weightOf.get(id)!)).join(', ')}. Ô này chỉ sửa cạnh đầu tiên.`
+                            : undefined
                         }
                         defaultValue={shown}
                         placeholder="·"
@@ -179,6 +195,11 @@ export function MatrixEditor() {
                         }}
                         onKeyDown={(e) => onKeyDown(e, i, j)}
                       />
+                      {multi && (
+                        <span className="cell-multi" aria-hidden="true">
+                          ×{ids.length}
+                        </span>
+                      )}
                     </td>
                   )
                 })}

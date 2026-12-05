@@ -226,8 +226,17 @@ export function GraphCanvas() {
     }
   }
 
+  const editNode = (id: NodeId) => {
+    const n = findNode(graph, id)
+    if (n) setEditing({ kind: 'node', id, value: n.label })
+  }
+
   const onBackgroundDoubleClick = (e: React.MouseEvent) => {
     const p = toWorld(e)
+    // Nhấn vào đỉnh thì svg giữ con trỏ (pointer capture) để kéo, nên trình duyệt gửi dblclick
+    // cho svg chứ không cho đỉnh. Phải tự kiểm tra xem có bấm trúng đỉnh không.
+    const hit = hitNode(p)
+    if (hit) return editNode(hit.id)
     api.getState().commit((g) => addNode(g, { x: r1(p.x), y: r1(p.y) }), 'canvas', { action: 'add-node' })
   }
 
@@ -370,7 +379,7 @@ export function GraphCanvas() {
                 onPointerDown={(e) => onNodeDown(e, n.id)}
                 onDoubleClick={(e) => {
                   e.stopPropagation()
-                  setEditing({ kind: 'node', id: n.id, value: n.label })
+                  editNode(n.id)
                 }}
               >
                 <circle cx={p.x} cy={p.y} r={NODE_RADIUS} />

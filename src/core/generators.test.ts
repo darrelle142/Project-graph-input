@@ -94,6 +94,32 @@ describe('generateGraph', () => {
     expect(g.edges.every((e) => left.has(e.from) && !left.has(e.to))).toBe(true)
   })
 
+  it('hai phía có hướng: mặc định trái → phải, tắt đi thì có cạnh cả hai chiều', () => {
+    const base = { kind: 'bipartite', n: 3, m: 3, density: 1, directed: true } as const
+    expect(generateGraph(base).edges).toHaveLength(9)
+    const both = generateGraph({ ...base, leftToRight: false })
+    const left = new Set(both.nodes.slice(0, 3).map((x) => x.id))
+    expect(both.edges).toHaveLength(18)
+    expect(both.edges.every((e) => left.has(e.from) !== left.has(e.to))).toBe(true)
+    // Vô hướng thì cờ này không có tác dụng.
+    expect(generateGraph({ ...base, directed: false, leftToRight: false }).edges).toHaveLength(9)
+  })
+
+  it('nhiều đỉnh thì các đỉnh vẫn cách nhau, không đè lên nhau', () => {
+    const kinds = ['path', 'cycle', 'tree', 'bipartite', 'dag', 'flow-network', 'complete'] as const
+    for (const kind of kinds) {
+      const g = generateGraph({ kind, n: 200, m: 50, density: 0.1, seed: 3 })
+      // Đỉnh có bán kính 20: hai tâm cách nhau dưới 40 là hai đỉnh đè lên nhau.
+      let close = 0
+      for (let i = 0; i < g.nodes.length; i++)
+        for (let j = i + 1; j < g.nodes.length; j++) {
+          const [a, b] = [g.nodes[i], g.nodes[j]]
+          if (Math.hypot(a.x! - b.x!, a.y! - b.y!) < 40) close++
+        }
+      expect(close, kind).toBe(0)
+    }
+  })
+
   it('ngẫu nhiên: mật độ 0 và 1, để bộ bố trí tự đặt chỗ', () => {
     expect(generateGraph({ kind: 'random', n: 8, density: 0 }).edges).toHaveLength(0)
     expect(generateGraph({ kind: 'random', n: 8, density: 1 }).edges).toHaveLength(28)
