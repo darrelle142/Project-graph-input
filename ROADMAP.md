@@ -154,16 +154,18 @@ function* dijkstra(g: Graph, params: { source: NodeId; target?: NodeId }): Gener
 | Thuật toán | Tham số người dùng nhập | Điều kiện đầu vào | Kết quả |
 |---|---|---|---|
 | **Dijkstra** (tìm đường ngắn nhất) | Đỉnh nguồn, đỉnh đích (tùy chọn) | Trọng số không âm | Khoảng cách tới mọi đỉnh, cây đường đi ngắn nhất |
-| **Dinic / Edmonds-Karp** (luồng cực đại) | Đỉnh phát `s`, đỉnh thu `t`, capacity mỗi cạnh | Có hướng, capacity ≥ 0 | Giá trị luồng cực đại, luồng trên từng cạnh, lát cắt hẹp nhất |
+| **Edmonds-Karp** (luồng cực đại) | Đỉnh phát `s`, đỉnh thu `t`, capacity mỗi cạnh | Có hướng, capacity ≥ 0 | Giá trị luồng cực đại, luồng trên từng cạnh, lát cắt hẹp nhất |
 | **Tarjan** (thành phần liên thông mạnh) | Đỉnh bắt đầu DFS (tùy chọn), bật/tắt chế độ tìm cầu & khớp cho đồ thị vô hướng | Có hướng (SCC) hoặc vô hướng (cầu/khớp) | Các SCC, đồ thị nén (condensation) |
 
 Phương án thay thế nếu muốn đổi: A* (thêm tham số heuristic), Bellman-Ford (cho trọng số âm, phát hiện chu trình âm), Kruskal/Prim (cây khung nhỏ nhất), Hopcroft-Karp (ghép cặp).
 
-- [ ] Viết 3 thuật toán dưới dạng generator.
-- [ ] Form tham số sinh tự động từ một schema khai báo cho mỗi thuật toán; chọn đỉnh bằng dropdown **hoặc bấm thẳng lên canvas**.
-- [ ] Kiểm tra điều kiện trước khi chạy, báo lỗi cụ thể (ví dụ: "Cạnh C→D có trọng số -2. Dijkstra cần trọng số không âm, hãy thử Bellman-Ford").
-- [ ] Unit test đối chiếu kết quả với lời giải đúng trên 20+ đồ thị mẫu, gồm cả trường hợp biên: đồ thị rỗng, một đỉnh, không liên thông, `s = t`.
-- [ ] Lazy load từng thuật toán (`bundle-dynamic-imports`), chỉ tải khi người dùng chọn.
+- [x] Viết 3 thuật toán dưới dạng generator *(`src/algorithms/`)*: Dijkstra (hàng đợi ưu tiên, dừng sớm khi có đích), Edmonds-Karp (bỏ Dinic cho gọn, kèm lát cắt hẹp nhất), Tarjan (SCC cho đồ thị có hướng, cầu và khớp cho vô hướng). Tarjan dùng ngăn xếp tường minh nên chuỗi 200 đỉnh không tràn call stack. Mỗi thuật toán có mã giả tiếng Việt, trace ghi số dòng đang chạy.
+- [x] Form tham số sinh tự động từ schema trong `registry.ts`; chọn đỉnh bằng dropdown **hoặc bấm thẳng lên canvas** (Esc để hủy). Đỉnh đang làm tham số có nhãn nhỏ trên canvas ("nguồn", "s", "t").
+- [x] Kiểm tra điều kiện trước khi chạy bằng `validateForAlgorithm` của chặng 1; nút chạy bị khóa khi còn lỗi. Kết quả cũ được đánh dấu khi đồ thị hoặc tham số đổi.
+- [x] Unit test đối chiếu kết quả với lời giải đúng trên 25 đồ thị sinh ngẫu nhiên cho mỗi thuật toán (Bellman-Ford, lát cắt vét cạn, bao đóng bắc cầu, thử bỏ từng cạnh/đỉnh), cùng các trường hợp biên: đồ thị rỗng, một đỉnh, không liên thông, `s = t`, cạnh song song, khuyên.
+- [x] Lazy load từng thuật toán (`bundle-dynamic-imports`): build ra 3 chunk riêng `dijkstra`, `maxFlow`, `tarjan`, chỉ tải khi bấm chạy.
+
+> Kết quả: 328 test. `replay.ts` dựng lại trạng thái từ trace; test kiểm tra phát lại hết trace cho đúng kết quả cuối. Kết quả hiện dạng bảng ở cột phải; hoạt ảnh từng bước để chặng 4.
 
 **Xong khi:** cả 3 thuật toán qua toàn bộ test, trace phát lại cho ra đúng kết quả cuối cùng.
 
@@ -206,7 +208,7 @@ Phương án thay thế nếu muốn đổi: A* (thêm tham số heuristic), Bel
 
 ### Tính năng bổ sung (nếu còn thời gian)
 
-- [ ] So sánh song song: chạy cùng thuật toán trên 2 đồ thị, hoặc 2 thuật toán (Edmonds-Karp và Dinic) trên cùng một đồ thị, đếm số bước.
+- [ ] So sánh song song: chạy cùng thuật toán trên 2 đồ thị, hoặc 2 cách nhập cùng một đồ thị, đếm số bước.
 - [ ] Xuất kết quả: ảnh PNG/SVG, GIF hoạt ảnh, file JSON kết quả.
 - [ ] Chế độ đố vui: dừng ở một bước và hỏi "đỉnh nào sẽ được chốt tiếp theo?".
 
