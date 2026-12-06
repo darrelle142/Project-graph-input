@@ -1,0 +1,140 @@
+/* Cột thuật toán */
+.algo-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.panel .algo-card {
+  display: block;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 0;
+  border-left: 4px solid var(--algo-color);
+  background: color-mix(in srgb, var(--algo-color) 6%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.panel .algo-card:hover {
+  background: color-mix(in srgb, var(--algo-color) 14%, transparent);
+}
+
+.panel .algo-card.is-active {
+  background: color-mix(in srgb, var(--algo-color) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--algo-color) 60%, transparent);
+}
+
+.algo-card strong {
+  display: block;
+  font-weight: 600;
+}
+
+.algo-card span {
+  font-size: var(--fs-sm);
+  color: var(--graphite-soft);
+}
+
+.algo-form .row select {
+  flex: 1;
+  min-width: 0;
+}
+
+.algo-form .primary {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.field-optional {
+  color: var(--graphite-soft);
+  font-weight: 400;
+}
+
+.panel button.secondary[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--hl-yellow) 35%, var(--surface));
+}
+
+.algo-result {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--grid);
+  font-size: var(--fs-sm);
+}
+
+.algo-result p {
+  margin: 0 0 0.5rem;
+}
+
+.result-headline {
+  font-size: 1rem;
+}
+
+.result-headline strong {
+  background: linear-gradient(transparent 55%, color-mix(in srgb, var(--hl-yellow) 70%, transparent) 55%);
+}
+
+.result-subheading {
+  margin: 0.75rem 0 0.25rem;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.result-table {
+  width: 100%;
+  margin: 0.5rem 0;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 0.25rem;
+}
+
+.result-table th,
+.result-table td {
+  padding: 0.2rem 0.4rem;
+  border-bottom: 1px solid var(--grid);
+  text-align: left;
+}
+
+.result-table thead th {
+  color: var(--graphite-soft);
+  font-weight: 500;
+}
+
+.result-table tr.is-muted {
+  opacity: 0.5;
+}
+
+.result-table tr.is-cut th,
+.result-table tr.is-cut td {
+  background: color-mix(in srgb, var(--hl-pink) 12%, transparent);
+}
+
+.tag {
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  background: var(--hl-pink);
+  color: #fff;
+  font-size: 0.75em;
+  font-weight: 600;
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.chip-list .chip {
+  padding: 0.1rem 0.55rem;
+}

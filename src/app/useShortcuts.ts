@@ -25,6 +25,7 @@ export function useShortcuts(store: GraphStore) {
       else if (key === 'escape') {
         s.clearSelection()
         s.setTool('select')
+        s.setPicking(null)
       } else return
       e.preventDefault()
     }

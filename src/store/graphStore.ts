@@ -1,5 +1,7 @@
 // Store dùng chung cho mọi cách nhập. Mỗi cách nhập chỉ là một "view" đọc/ghi vào đây.
 import { createStore } from 'zustand/vanilla'
+import type { AlgorithmKey, AlgorithmResult, ParamValues } from '../algorithms/registry.ts'
+import type { TraceEvent } from '../algorithms/trace.ts'
 import {
   canRedo,
   canUndo,
@@ -14,7 +16,16 @@ import { carryPositions, removeEdge, removeNode } from '../core/operations.ts'
 import type { EdgeId, Graph, NodeId } from '../core/types.ts'
 
 export type InputSource =
-  'canvas' | 'text' | 'matrix' | 'adjacency' | 'import' | 'generator' | 'toolbar' | 'history' | 'storage'
+  | 'canvas'
+  | 'text'
+  | 'matrix'
+  | 'adjacency'
+  | 'import'
+  | 'generator'
+  | 'toolbar'
+  | 'history'
+  | 'storage'
+  | 'algorithm'
 
 export interface InteractionEvent {
   time: number
@@ -29,6 +40,17 @@ export interface Selection {
 }
 
 export type CanvasTool = 'select' | 'connect'
+
+/** Kết quả một lần chạy thuật toán, kèm trace để chặng 4 phát lại. */
+export interface AlgorithmRunState {
+  key: AlgorithmKey
+  params: ParamValues
+  /** Đồ thị lúc chạy: khác đồ thị hiện tại nghĩa là kết quả đã cũ. */
+  graph: Graph
+  pseudocode: string[]
+  events: TraceEvent[]
+  result: AlgorithmResult
+}
 
 export interface CommitOptions {
   /** Gộp vào bước trước nếu cùng nguồn và cách nhau dưới 1,5 giây (ví dụ khi đang gõ). */
@@ -45,6 +67,12 @@ export interface GraphStoreState {
   lastEdit: { source: InputSource; revision: number }
   selection: Selection
   tool: CanvasTool
+  algorithm: AlgorithmKey
+  /** Tham số người dùng đã chọn, giữ riêng cho từng thuật toán. */
+  params: Record<AlgorithmKey, ParamValues>
+  /** Đang chờ bấm một đỉnh trên canvas để điền vào tham số này. */
+  picking: 'source' | 'target' | null
+  run: AlgorithmRunState | null
   commit: (next: Graph | ((g: Graph) => Graph), source: InputSource, opts?: CommitOptions) => boolean
   undo: () => void
   redo: () => void
@@ -54,6 +82,10 @@ export interface GraphStoreState {
   clearSelection: () => void
   deleteSelection: () => void
   setTool: (tool: CanvasTool) => void
+  setAlgorithm: (key: AlgorithmKey) => void
+  setParam: (key: string, value: string | undefined) => void
+  setPicking: (key: 'source' | 'target' | null) => void
+  setRun: (run: AlgorithmRunState | null) => void
   /** Ghi một sự kiện không làm đổi đồ thị, ví dụ lỗi cú pháp khi gõ. */
   report: (source: InputSource, action: string, detail?: string) => void
 }
@@ -90,6 +122,10 @@ export function createGraphStore({ initial, layout = (g) => g, onEvent, now = Da
     lastEdit: { source: 'storage', revision: 0 },
     selection: { nodeIds: [], edgeIds: [] },
     tool: 'select',
+    algorithm: 'dijkstra',
+    params: { dijkstra: {}, 'max-flow': {}, tarjan: {} },
+    picking: null,
+    run: null,
 
     commit: (next, source, opts = {}) => {
       const { history, lastEdit, selection } = get()
@@ -160,6 +196,13 @@ export function createGraphStore({ initial, layout = (g) => g, onEvent, now = Da
     },
 
     setTool: (tool) => set({ tool }),
+    setAlgorithm: (algorithm) => set({ algorithm, picking: null }),
+    setParam: (key, value) => {
+      const { algorithm, params } = get()
+      set({ params: { ...params, [algorithm]: { ...params[algorithm], [key]: value } } })
+    },
+    setPicking: (picking) => set({ picking }),
+    setRun: (run) => set({ run }),
     report: (source, action, detail) => emit(source, action, detail),
   }))
 }

@@ -186,6 +186,26 @@ kbd {
   stroke-width: 3.5;
 }
 
+/* Đang chọn đỉnh cho tham số thuật toán. */
+.canvas-svg.canvas-svg--picking .node {
+  cursor: crosshair;
+}
+
+.canvas-svg--picking .node:hover circle {
+  fill: color-mix(in srgb, var(--hl-yellow) 55%, var(--paper));
+}
+
+/* Nhãn tham số trên đỉnh: "nguồn", "s", "t"... viết như chữ bút mực có viền giấy. */
+.node .node-tag {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 4px;
+  paint-order: stroke;
+  pointer-events: none;
+}
+
 /* Đỉnh đầu khi nối cạnh bằng hai lần bấm: tô như bút dạ quang. */
 .node.is-pending circle {
   fill: color-mix(in srgb, var(--hl-yellow) 70%, var(--paper));

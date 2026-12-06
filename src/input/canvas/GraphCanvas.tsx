@@ -1,5 +1,6 @@
 // Cách nhập 2.1: vẽ trực tiếp trên giấy ô ly.
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { algorithmInfo, resolveParams } from '../../algorithms/registry.ts'
 import { analyzeGraph } from '../../core/analysis.ts'
 import { formatNumber } from '../../core/formats/shared.ts'
 import {
@@ -67,6 +68,9 @@ export function GraphCanvas() {
   const selection = useGraphStore((s) => s.selection)
   const tool = useGraphStore((s) => s.tool)
   const lastEdit = useGraphStore((s) => s.lastEdit)
+  const picking = useGraphStore((s) => s.picking)
+  const algorithm = useGraphStore((s) => s.algorithm)
+  const algoParams = useGraphStore((s) => s.params[s.algorithm])
   const api = useGraphStoreApi()
   const markerId = useId()
 
@@ -116,6 +120,19 @@ export function GraphCanvas() {
   }, [])
 
   const curvatures = useMemo(() => edgeCurvatures(graph), [graph])
+  // Nhãn nhỏ trên đỉnh đang được chọn làm tham số thuật toán ("nguồn", "s", "t"...).
+  const info = algorithmInfo(algorithm)
+  const pickSpec = info.params.find((p) => p.key === picking)
+  const nodeTags = useMemo(() => {
+    const spec = algorithmInfo(algorithm)
+    const values = resolveParams(spec, graph, algoParams)
+    const tags = new Map<NodeId, string[]>()
+    for (const p of spec.params) {
+      const v = values[p.key]
+      if (p.kind === 'node' && v !== undefined) tags.set(v, [...(tags.get(v) ?? []), p.tag])
+    }
+    return tags
+  }, [algorithm, graph, algoParams])
   const warnings = useMemo(() => analyzeGraph(graph), [graph])
   const selectedNodes = new Set(selection.nodeIds)
   const selectedEdges = new Set(selection.edgeIds)
@@ -165,6 +182,11 @@ export function GraphCanvas() {
   const onNodeDown = (e: ReactPointerEvent, id: NodeId) => {
     if (e.button !== 0) return
     e.stopPropagation()
+    if (picking) {
+      api.getState().setParam(picking, id)
+      api.getState().setPicking(null)
+      return
+    }
     capture(e)
     const p = toWorld(e)
     if (tool === 'connect' || e.shiftKey) {
@@ -280,8 +302,9 @@ export function GraphCanvas() {
     return toScreen(shape.label)
   })()
 
-  const hint =
-    tool === 'connect'
+  const hint = pickSpec
+    ? `Bấm vào một đỉnh để chọn làm ${pickSpec.label.toLowerCase()}. Nhấn Esc để hủy.`
+    : tool === 'connect'
       ? pending
         ? `Bấm đỉnh thứ hai để nối với ${findNode(graph, pending)?.label}. Bấm lại ${findNode(graph, pending)?.label} để hủy.`
         : 'Kéo từ đỉnh này sang đỉnh khác để nối cạnh, hoặc bấm lần lượt hai đỉnh.'
@@ -292,7 +315,7 @@ export function GraphCanvas() {
       <CanvasToolbar onFit={() => setView(fitView(graph, size.w, size.h))} />
       <svg
         ref={svgRef}
-        className={`canvas-svg canvas-svg--${tool}${drag?.kind === 'pan' && drag.moved ? ' is-panning' : ''}`}
+        className={`canvas-svg canvas-svg--${picking ? 'picking' : tool}${drag?.kind === 'pan' && drag.moved ? ' is-panning' : ''}`}
         role="application"
         aria-label={`Canvas đồ thị, ${graph.nodes.length} đỉnh, ${graph.edges.length} cạnh`}
         onPointerDown={onBackgroundDown}
@@ -386,6 +409,11 @@ export function GraphCanvas() {
                 <text x={p.x} y={p.y}>
                   {n.label}
                 </text>
+                {nodeTags.has(n.id) && (
+                  <text className="node-tag" x={p.x} y={p.y - NODE_RADIUS - 8}>
+                    {nodeTags.get(n.id)!.join(' · ')}
+                  </text>
+                )}
               </g>
             )
           })}
