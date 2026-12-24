@@ -1,9 +1,9 @@
 # Graph Input Lab — Lộ trình dự án
 
-Web app để **nhập đồ thị theo nhiều cách**, đo xem cách nào giúp người dùng nhanh và ít sai nhất, sau đó **chạy 3 thuật toán đồ thị** và **trực quan hóa kết quả bằng hoạt ảnh từng bước** thay vì chỉ in ra chữ.
+Web app để **nhập đồ thị theo nhiều cách**, **chạy 3 thuật toán đồ thị** và **trực quan hóa kết quả bằng hoạt ảnh từng bước** thay vì chỉ in ra chữ. Có frontend (React) và backend (Node + SQLite) để lưu đồ thị, chia sẻ bằng link ngắn và lưu cache kết quả thuật toán.
 
-- **Câu hỏi nghiên cứu:** Với cùng một đồ thị, phương thức nhập nào cho thời gian nhập ngắn nhất, ít lỗi nhất và được người dùng đánh giá dễ dùng nhất? Kết quả có đổi theo kích thước đồ thị (nhỏ/vừa/lớn) và loại đồ thị (thưa/dày, có hướng/vô hướng, có trọng số) không?
-- **Sản phẩm cuối:** website chạy trên GitHub Pages, mã nguồn trên GitHub, báo cáo nghiên cứu và video demo.
+- **Mục tiêu hiện tại:** một sản phẩm nhỏ dùng được ngay. Phần nghiên cứu người dùng (so sánh các cách nhập bằng số liệu đo) đã bỏ khỏi phạm vi sau góp ý ngày 24/12/2026.
+- **Sản phẩm cuối:** web app (frontend + backend) chạy được bằng một lệnh, bản frontend trên GitHub Pages, mã nguồn trên GitHub, báo cáo và video demo.
 
 ---
 
@@ -15,12 +15,13 @@ Web app để **nhập đồ thị theo nhiều cách**, đo xem cách nào giú
 | 1 | Lõi dữ liệu đồ thị | 1 tuần | Model `Graph`, parser/serializer, unit test |
 | 2 | Các phương thức nhập liệu | 2–3 tuần | 6 cách nhập, đồng bộ hai chiều |
 | 3 | Engine thuật toán & trace | 1–2 tuần | 3 thuật toán xuất ra chuỗi sự kiện |
-| 4 | Trực quan hóa & trình phát | 2–3 tuần | Player từng bước, 3 kiểu hiển thị riêng |
-| 5 | Nghiên cứu người dùng | 1–2 tuần | Dữ liệu đo, phân tích, kết luận |
-| 6 | Kiểm thử, hoàn thiện, triển khai | 1 tuần | E2E test, a11y, deploy GitHub Pages |
-| 7 | Báo cáo & demo | 1 tuần | Báo cáo, slide, video |
+| 4 | Backend & cơ sở dữ liệu | 1 tuần | API, SQLite, cache kết quả, link chia sẻ ngắn |
+| 5 | Giao diện sản phẩm | 1 tuần | Giao diện theo kiểu sản phẩm thật, trạng thái kết nối server |
+| 6 | Trực quan hóa & trình phát | 2–3 tuần | Player từng bước, 3 kiểu hiển thị riêng |
+| 7 | Kiểm thử, hoàn thiện, triển khai | 1 tuần | E2E test, a11y, deploy |
+| 8 | Báo cáo & demo | 1 tuần | Báo cáo, slide, video |
 
-Tổng khoảng 10–14 tuần. Nếu thiếu thời gian, chặng 2 có thể rút còn 4 phương thức (bỏ 2.5 và 2.6).
+Chặng "Nghiên cứu người dùng" trước đây đã bỏ (xem phần mở đầu).
 
 ---
 
@@ -28,7 +29,9 @@ Tổng khoảng 10–14 tuần. Nếu thiếu thời gian, chặng 2 có thể r
 
 | Phần | Lựa chọn | Lý do |
 |---|---|---|
-| Khung | **React 19 + TypeScript + Vite** | Build tĩnh, deploy thẳng lên GitHub Pages, không cần server |
+| Khung | **React 19 + TypeScript + Vite** | Build tĩnh; vẫn chạy được trên GitHub Pages khi không có server |
+| Backend | **Node 24** (`node:http`, chạy thẳng file `.ts`) | Không thêm thư viện; dùng lại code thuật toán và parser của frontend |
+| Cơ sở dữ liệu | **SQLite** qua `node:sqlite` | Có sẵn trong Node, dữ liệu là một file, không cần cài máy chủ CSDL |
 | State | **Zustand** (hoặc Context + reducer) | Một store đồ thị dùng chung cho mọi cách nhập |
 | Bố cục đồ thị | **d3-force** (chỉ phần tính toán layout) | Tự sắp đỉnh, còn phần vẽ do mình kiểm soát |
 | Vẽ | **SVG tự viết**, chuyển sang Canvas nếu > 300 đỉnh | Hoạt ảnh tùy biến hoàn toàn |
@@ -37,17 +40,18 @@ Tổng khoảng 10–14 tuần. Nếu thiếu thời gian, chặng 2 có thể r
 | Lint / format | **oxlint + Prettier** | oxlint đi kèm template Vite mới, chạy rất nhanh |
 | Unit test | **Vitest** | Chạy chung cấu hình với Vite |
 | E2E test | **Playwright (Python)** | Theo skill `webapp-testing` |
-| CI/CD | **GitHub Actions** → GitHub Pages | Mỗi lần push lên `main` tự deploy |
+| CI/CD | **GitHub Actions** → GitHub Pages | Mỗi lần push lên `main` tự deploy bản frontend |
 
 ### Skill tham khảo (trong `../.agents/skills/`)
 
 | Skill | Áp dụng ở chặng | Dùng để |
 |---|---|---|
-| `frontend-design` | 0, 2, 4 | Chọn hướng thẩm mỹ riêng, tránh giao diện "mẫu AI": lập bảng màu 4–6 mã hex, font, wireframe ASCII trước khi code |
-| `vercel-composition-patterns` | 2, 4 | Compound component cho editor và player, tránh prop boolean lan tràn |
-| `vercel-react-best-practices` | 2, 4, 6 | Tránh re-render khi kéo đỉnh (`rerender-use-ref-transient-values`), `useDeferredValue` cho ô nhập văn bản, lazy load từng thuật toán (`bundle-dynamic-imports`), giảm độ chính xác tọa độ SVG |
-| `webapp-testing` | 5, 6 | Script Playwright kiểm thử luồng nhập và chụp ảnh màn hình |
-| `avoid-ai-writing` | 7 | Rà lại báo cáo và README cho văn phong tự nhiên |
+| `frontend-design` | 0, 2, 5, 6 | Chọn hướng thẩm mỹ riêng, tránh giao diện "mẫu AI": lập bảng màu 4–6 mã hex, font, wireframe ASCII trước khi code |
+| `vercel-composition-patterns` | 2, 6 | Compound component cho editor và player, tránh prop boolean lan tràn |
+| `vercel-react-best-practices` | 2, 6, 7 | Tránh re-render khi kéo đỉnh (`rerender-use-ref-transient-values`), `useDeferredValue` cho ô nhập văn bản, lazy load từng thuật toán (`bundle-dynamic-imports`), giảm độ chính xác tọa độ SVG |
+| `webapp-testing` | 5, 7 | Script Playwright kiểm thử luồng nhập và chụp ảnh màn hình |
+| `ponytail` | 4, 5 | Thay đổi nhỏ nhất mà đủ: không thêm thư viện hay lớp trừu tượng khi chưa cần |
+| `avoid-ai-writing` | 8 | Rà lại báo cáo và README cho văn phong tự nhiên |
 
 ---
 
@@ -93,7 +97,7 @@ interface Graph { directed: boolean; weighted: boolean; nodes: GraphNode[]; edge
 - [x] Parser trả về **lỗi có số dòng, số cột và gợi ý sửa**, không chỉ báo "sai định dạng".
 - [x] Hàm kiểm tra tính hợp lệ cho từng thuật toán *(`src/core/validation.ts`)* (ví dụ Dijkstra không chấp nhận trọng số âm, max-flow cần đồ thị có hướng với capacity).
 - [x] Unit test: parse → serialize → parse phải ra cùng đồ thị (round-trip) cho mọi định dạng.
-- [x] So sánh hai đồ thị theo tên đỉnh *(`src/core/canonical.ts`)*, dùng lại ở chặng 5 để chấm bài nhập.
+- [x] So sánh hai đồ thị theo tên đỉnh *(`src/core/canonical.ts`)*, dùng cho test round-trip.
 
 > Kết quả: 138 test, độ phủ `src/core` 99,7% dòng / 95,5% nhánh. CI chạy `npm run test:coverage` với ngưỡng 90%.
 
@@ -101,7 +105,7 @@ interface Graph { directed: boolean; weighted: boolean; nodes: GraphNode[]; edge
 
 ---
 
-## Chặng 2 — Các phương thức nhập liệu (trọng tâm nghiên cứu)
+## Chặng 2 — Các phương thức nhập liệu
 
 **Mục tiêu:** xây 6 cách nhập, cùng ghi vào một store. Sửa ở chỗ nào thì các chỗ khác cập nhật ngay, nên người dùng có thể phối hợp nhiều cách.
 
@@ -116,7 +120,7 @@ interface Graph { directed: boolean; weighted: boolean; nodes: GraphNode[]; edge
 
 Chi tiết cần làm:
 
-- [x] Store dùng chung, mỗi editor là một "view" của store *(`src/store/`, zustand)*. Store tạo theo `<GraphStoreProvider>`, nên chặng 4 có thể đặt hai đồ thị cạnh nhau để so sánh.
+- [x] Store dùng chung, mỗi editor là một "view" của store *(`src/store/`, zustand)*. Store tạo theo `<GraphStoreProvider>`, nên chặng 6 có thể đặt hai đồ thị cạnh nhau để so sánh.
 - [x] ~~Compound component `<GraphEditor.*>`~~ → mỗi cách nhập là một component độc lập chỉ đọc/ghi store (`src/input/*`), `InputPanel` nhận các panel qua props. Cách này đạt cùng mục tiêu "ghép bố cục tùy ý" mà gọn hơn.
 - [x] Ô văn bản: CodeMirror 6, parse sau 250 ms ngừng gõ (thay cho `useDeferredValue`, vì CodeMirror tự quản lý nội dung). Các lần gõ liên tiếp gộp thành một bước hoàn tác. CodeMirror được tải lười.
 - [x] Khi kéo đỉnh, tọa độ tạm nằm trong state cục bộ của canvas, chỉ commit vào store khi thả chuột.
@@ -165,13 +169,53 @@ Phương án thay thế nếu muốn đổi: A* (thêm tham số heuristic), Bel
 - [x] Unit test đối chiếu kết quả với lời giải đúng trên 25 đồ thị sinh ngẫu nhiên cho mỗi thuật toán (Bellman-Ford, lát cắt vét cạn, bao đóng bắc cầu, thử bỏ từng cạnh/đỉnh), cùng các trường hợp biên: đồ thị rỗng, một đỉnh, không liên thông, `s = t`, cạnh song song, khuyên.
 - [x] Lazy load từng thuật toán (`bundle-dynamic-imports`): build ra 3 chunk riêng `dijkstra`, `maxFlow`, `tarjan`, chỉ tải khi bấm chạy.
 
-> Kết quả: 328 test. `replay.ts` dựng lại trạng thái từ trace; test kiểm tra phát lại hết trace cho đúng kết quả cuối. Kết quả hiện dạng bảng ở cột phải; hoạt ảnh từng bước để chặng 4.
+> Kết quả: 328 test. `replay.ts` dựng lại trạng thái từ trace; test kiểm tra phát lại hết trace cho đúng kết quả cuối. Kết quả hiện dạng bảng ở cột phải; hoạt ảnh từng bước để chặng 6.
 
 **Xong khi:** cả 3 thuật toán qua toàn bộ test, trace phát lại cho ra đúng kết quả cuối cùng.
 
 ---
 
-## Chặng 4 — Trực quan hóa & trình phát
+## Chặng 4 — Backend & cơ sở dữ liệu
+
+**Mục tiêu:** có backend thật để học cách nối server với cơ sở dữ liệu và cách làm cache, theo góp ý của thầy. Frontend vẫn chạy một mình được khi không có server.
+
+| API | Làm gì |
+|---|---|
+| `GET /api/health` | Server còn sống không, số đồ thị đã lưu, số kết quả trong cache |
+| `POST /api/run` | Gửi đồ thị, thuật toán, tham số; server lấy từ cache nếu đã có, chưa có thì chạy rồi lưu lại |
+| `POST /api/graphs` | Lưu đồ thị, trả về mã ngắn để chia sẻ (`?id=k3x9TqPz`) |
+| `GET /api/graphs/:id` | Lấy lại đồ thị theo mã |
+
+Cache hai tầng: (1) bộ nhớ trình duyệt, (2) bảng `results` trên server. Khóa cache là SHA-256 của đồ thị (bỏ tọa độ) + thuật toán + tham số, nên kéo đỉnh không làm mất cache.
+
+- [x] `server/`: `node:http` + `node:sqlite`, không thêm thư viện. Server dùng lại `src/algorithms/` và parser JSON của `src/core/formats/`.
+- [x] Kiểm tra mọi dữ liệu gửi lên: giới hạn 2 MB, đồ thị đi qua `parseJson`, tham số đi qua `validate` của từng thuật toán.
+- [x] Frontend: chạy thuật toán qua server khi có, tự quay về chạy trong trình duyệt khi server tắt; nhãn cho biết kết quả lấy từ đâu và mất bao lâu.
+- [x] Link chia sẻ ngắn khi có server, link nén `#g=...` khi không có.
+- [x] Server phục vụ luôn bản build của frontend: `npm run build && npm start` là có cả app ở một địa chỉ.
+- [x] Test cho từng API (chạy chung `npm test`).
+- [x] Bỏ menu "Nhật ký" và `src/study/` (chỉ phục vụ nghiên cứu người dùng).
+
+> Kết quả: 342 test (9 test API chạy server thật trên cổng ngẫu nhiên, 6 test cho cache và chế độ không có server). Thử trên Chromium: lần chạy đầu "Server vừa chạy, đã lưu cache · 22 ms", lần hai "Lấy từ cache trình duyệt · 1 ms"; link `?id=...` mở lại đúng đồ thị.
+
+**Xong khi:** chạy cùng một thuật toán hai lần thì lần hai lấy từ cache; tắt server thì app vẫn chạy.
+
+---
+
+## Chặng 5 — Giao diện sản phẩm
+
+**Mục tiêu:** giao diện trông như một sản phẩm thật, không còn giống đồ chơi. Dựa trên 10 nguyên tắc dễ dùng của Nielsen và skill `frontend-design`.
+
+- [ ] Giao diện sáng mặc định: nền trơn, một màu nhấn, chữ và khoảng cách theo thang đều. Lưới ô ly chỉ còn trên canvas, nơi nó giúp căn đỉnh.
+- [ ] Thanh trên cùng có logo, tên đồ thị đang mở, trạng thái server, các nút chính.
+- [ ] Trạng thái hệ thống luôn hiện rõ (nguyên tắc 1 của Nielsen): đang kết nối, server tắt, đang lưu, đã sao chép link.
+- [ ] Thông báo ngắn (toast) cho các thao tác lưu, chia sẻ, lỗi mạng.
+
+**Xong khi:** mọi thao tác chính có phản hồi trên màn hình; ảnh chụp màn hình sáng/tối đều gọn gàng.
+
+---
+
+## Chặng 6 — Trực quan hóa & trình phát
 
 **Mục tiêu:** người xem hiểu thuật toán đang nghĩ gì ở từng bước. Mỗi thuật toán có một ẩn dụ hình ảnh riêng.
 
@@ -216,42 +260,7 @@ Phương án thay thế nếu muốn đổi: A* (thêm tham số heuristic), Bel
 
 ---
 
-## Chặng 5 — Nghiên cứu người dùng
-
-**Mục tiêu:** trả lời câu hỏi nghiên cứu bằng số liệu thật, không chỉ cảm tính.
-
-### Thiết kế thí nghiệm
-
-- **Người tham gia:** 10–20 bạn, chia nhóm có/không có nền tảng lập trình.
-- **Bài tập:** nhập lại 3 đồ thị cho sẵn (dưới dạng ảnh in trên giấy):
-  - Nhỏ: 6 đỉnh, 8 cạnh
-  - Vừa: 15 đỉnh, 25 cạnh, có trọng số
-  - Lớn: 30 đỉnh, 60 cạnh
-- **Mỗi người** dùng ít nhất 3 phương thức. Đảo thứ tự phương thức giữa các người (Latin square) để loại bỏ hiệu ứng "làm sau thì quen tay".
-- **Chế độ thí nghiệm trong app:** bấm giờ tự động, so sánh đồ thị nhập vào với đáp án và đếm số cạnh sai/thiếu.
-
-### Chỉ số đo
-
-| Chỉ số | Cách đo |
-|---|---|
-| Thời gian hoàn thành | Log tự động |
-| Độ chính xác | Số cạnh/đỉnh sai so với đáp án |
-| Số thao tác, số lần undo | Log tự động |
-| Mức độ dễ dùng | Bảng hỏi SUS (System Usability Scale, 10 câu) |
-| Cảm nhận tải nhận thức | NASA-TLX rút gọn |
-| Ý kiến định tính | 3 câu hỏi mở sau buổi thử |
-
-- [ ] Viết kịch bản buổi thử và phiếu đồng ý tham gia.
-- [ ] Chạy thử với 2 người, sửa kịch bản.
-- [ ] Thu dữ liệu, xuất CSV từ app.
-- [ ] Phân tích: bảng trung bình/độ lệch chuẩn, biểu đồ hộp (box plot) theo phương thức × kích thước đồ thị; nếu đủ mẫu thì kiểm định Friedman hoặc Wilcoxon.
-- [ ] Dùng kết quả để sửa app, ví dụ đặt phương thức tốt nhất làm mặc định theo kích thước đồ thị.
-
-**Xong khi:** có `docs/user-study.md` với số liệu, biểu đồ và kết luận.
-
----
-
-## Chặng 6 — Kiểm thử, hoàn thiện, triển khai
+## Chặng 7 — Kiểm thử, hoàn thiện, triển khai
 
 - [ ] E2E bằng Playwright theo skill `webapp-testing`:
   - Nhập đồ thị bằng từng phương thức → kiểm tra số đỉnh/cạnh.
@@ -261,17 +270,18 @@ Phương án thay thế nếu muốn đổi: A* (thêm tham số heuristic), Bel
 - [ ] Khả năng truy cập: có focus bàn phím, nhãn ARIA cho nút điều khiển, đủ độ tương phản; không dùng màu làm tín hiệu duy nhất (thêm nét đứt, ký hiệu).
 - [ ] Responsive: trên điện thoại ít nhất phải xem được và chạy được thuật toán.
 - [ ] GitHub Actions: lint → test → build → deploy GitHub Pages.
+- [ ] Đưa backend lên một dịch vụ có ổ đĩa lâu dài (SQLite cần file không bị xóa khi khởi động lại), hoặc chạy trên laptop khi demo.
 - [ ] Rà lại giao diện theo phần "Restraint and self-critique" của `frontend-design`.
 
 **Xong khi:** CI xanh, link GitHub Pages hoạt động, không có lỗi trong console.
 
 ---
 
-## Chặng 7 — Báo cáo & demo
+## Chặng 8 — Báo cáo & demo
 
-- [ ] Báo cáo: đặt vấn đề → khảo sát → thiết kế → cài đặt → nghiên cứu người dùng → kết luận và hướng phát triển.
+- [ ] Báo cáo: đặt vấn đề → khảo sát → thiết kế (frontend, backend, cơ sở dữ liệu) → cài đặt → kiểm thử → kết luận và hướng phát triển.
 - [ ] README có ảnh GIF demo, link web, hướng dẫn chạy local.
-- [ ] Video demo 3–5 phút: nhập đồ thị bằng 2–3 cách, chạy cả 3 thuật toán.
+- [ ] Video demo 3–5 phút: nhập đồ thị bằng 2–3 cách, chạy cả 3 thuật toán, lưu và mở lại bằng link.
 - [ ] Slide thuyết trình.
 - [ ] Rà văn phong bằng skill `avoid-ai-writing`.
 
@@ -284,8 +294,8 @@ graph-input-lab/
 ├── .github/workflows/deploy.yml
 ├── docs/
 │   ├── survey.md            # khảo sát công cụ có sẵn (chặng 0)
-│   ├── design-plan.md       # bảng màu, font, wireframe (chặng 0)
-│   └── user-study.md        # nghiên cứu người dùng (chặng 5)
+│   └── design-plan.md       # bảng màu, font, wireframe (chặng 0, cập nhật ở chặng 5)
+├── server/                  # backend: API, SQLite, cache (chặng 4)
 ├── src/
 │   ├── core/                # model Graph, thao tác, undo/redo, kiểm tra hợp lệ
 │   │   └── formats/         # parser/serializer cho từng định dạng
@@ -294,7 +304,7 @@ graph-input-lab/
 │   ├── algorithms/          # dijkstra, maxflow, tarjan (generator + schema tham số)
 │   ├── player/              # timeline, mã giả, panel giải thích
 │   ├── viz/                 # renderer SVG + hiệu ứng riêng cho từng thuật toán
-│   ├── study/               # chế độ thí nghiệm, log, xuất CSV
+│   ├── api/                 # gọi backend, cache trong trình duyệt (chặng 4)
 │   └── app/                 # layout, routing, theme
 ├── tests/
 │   └── e2e/                 # Playwright (Python); unit test (Vitest) đặt cạnh file nguồn: *.test.ts
