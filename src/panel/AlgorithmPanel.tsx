@@ -7,7 +7,7 @@ import {
   type ParamSpec,
   type ParamValues,
 } from '../algorithms/registry.ts'
-import { runAlgorithm } from '../algorithms/trace.ts'
+import { runWithCache, type RunSource } from '../api/client.ts'
 import type { Graph } from '../core/types.ts'
 import { useGraph, useGraphStore, useGraphStoreApi } from '../store/hooks.ts'
 import { ResultView } from './ResultView.tsx'
@@ -70,6 +70,21 @@ function ParamField({ spec, graph, value }: { spec: ParamSpec; graph: Graph; val
   )
 }
 
+const SOURCE_LABEL: Record<RunSource, string> = {
+  'browser-cache': 'Lấy từ cache trình duyệt',
+  'server-cache': 'Lấy từ cache server',
+  server: 'Server vừa chạy, đã lưu cache',
+  local: 'Chạy trong trình duyệt (không có server)',
+}
+
+function SourceBadge({ source, ms }: { source: RunSource; ms: number }) {
+  return (
+    <p className={`source-badge source-badge--${source}`}>
+      {SOURCE_LABEL[source]} · {ms.toLocaleString('vi-VN')} ms
+    </p>
+  )
+}
+
 const sameParams = (a: ParamValues, b: ParamValues) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => a[k] === b[k])
 
@@ -89,11 +104,9 @@ export function AlgorithmPanel() {
   const start = async () => {
     setStatus({ loading: true })
     try {
-      const prepare = await info.load()
-      const { pseudocode, run: generator } = prepare(graph, values)
-      const { events, result } = runAlgorithm(generator)
-      api.getState().setRun({ key, params: values, graph, pseudocode, events, result })
-      api.getState().report('algorithm', `run:${key}`, `${events.length} bước`)
+      const { execution, source, ms } = await runWithCache(graph, key, values)
+      api.getState().setRun({ key, params: values, graph, ...execution, source, ms })
+      api.getState().report('algorithm', `run:${key}`, `${execution.events.length} bước`)
       setStatus({ loading: false })
     } catch (err) {
       setStatus({ loading: false, error: err instanceof Error ? err.message : String(err) })
@@ -160,6 +173,7 @@ export function AlgorithmPanel() {
           {stale && (
             <p className="notice">Đồ thị hoặc tham số đã đổi sau lần chạy này. Bấm chạy lại để cập nhật.</p>
           )}
+          {shown.source && <SourceBadge source={shown.source} ms={shown.ms ?? 0} />}
           <ResultView run={shown} />
         </section>
       )}

@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   base: './',
   plugins: [react()],
+  // npm run dev:server chạy backend ở cổng 8787; Vite chuyển các lệnh gọi /api sang đó.
+  server: { proxy: { '/api': 'http://localhost:8787' } },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

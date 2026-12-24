@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "start": "node server/index.ts",
+    "dev:server": "node --watch server/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",

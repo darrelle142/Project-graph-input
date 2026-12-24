@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+.vitest/
+server/data/
 .vite/
 *.log
 .env

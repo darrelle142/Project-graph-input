@@ -5,7 +5,7 @@ import { validateForAlgorithm, type ValidationIssue } from '../core/validation.t
 import type { DijkstraResult } from './dijkstra.ts'
 import type { MaxFlowResult } from './maxFlow.ts'
 import type { BridgesResult, SccResult, TarjanMode } from './tarjan.ts'
-import type { AlgorithmRun } from './trace.ts'
+import { runAlgorithm, type AlgorithmRun, type TraceEvent } from './trace.ts'
 
 export type AlgorithmKey = 'dijkstra' | 'max-flow' | 'tarjan'
 export type ParamValues = Record<string, string | undefined>
@@ -134,4 +134,17 @@ export function resolveParams(info: AlgorithmInfo, g: Graph, values: ParamValues
     out[p.key] = valid ? v : p.key in values && v === undefined ? undefined : defaults[p.key]
   }
   return out
+}
+
+export interface Execution {
+  pseudocode: string[]
+  events: TraceEvent[]
+  result: AlgorithmResult
+}
+
+/** Tải mã thuật toán và chạy hết. Dùng chung cho trình duyệt và server. */
+export async function executeAlgorithm(g: Graph, key: AlgorithmKey, params: ParamValues): Promise<Execution> {
+  const prepare = await algorithmInfo(key).load()
+  const { pseudocode, run } = prepare(g, params)
+  return { pseudocode, ...runAlgorithm(run) }
 }

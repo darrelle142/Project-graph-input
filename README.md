@@ -1,20 +1,48 @@
 # Graph Input Lab
 
-Web app để nhập đồ thị theo nhiều cách (vẽ tay, văn bản, ma trận kề, danh sách kề, import file, sinh mẫu), so sánh xem cách nào giúp người dùng nhất, rồi chạy và trực quan hóa từng bước 3 thuật toán: Dijkstra, luồng cực đại, Tarjan.
+Web app để nhập đồ thị theo nhiều cách (vẽ tay, văn bản, ma trận kề, danh sách kề, import file, sinh mẫu), rồi chạy 3 thuật toán: Dijkstra, luồng cực đại, Tarjan. Backend lưu đồ thị để chia sẻ bằng link ngắn và lưu cache kết quả thuật toán.
 
 Lộ trình chi tiết: [ROADMAP.md](ROADMAP.md)
 
 ## Chạy local
 
-Cần Node.js 24 trở lên.
+Cần Node.js 24 trở lên (backend dùng `node:sqlite` và chạy thẳng file `.ts`).
 
 ```bash
 npm install
-npm run dev        # mở http://localhost:5173
-npm test           # unit test (Vitest)
-npm run lint       # oxlint
-npm run format     # Prettier
-npm run build      # build vào dist/
+
+# Cả app ở một địa chỉ: frontend đã build + backend
+npm run build && npm start     # mở http://localhost:8787
+
+# Khi đang code: hai terminal
+npm run dev:server             # backend ở cổng 8787, tự khởi động lại khi sửa
+npm run dev                    # frontend ở http://localhost:5173, chuyển /api sang backend
+
+npm test                       # unit test (Vitest), gồm cả test API
+npm run lint                   # oxlint
+npm run format                 # Prettier
 ```
+
+Không chạy backend thì app vẫn dùng được: thuật toán chạy trong trình duyệt, link chia sẻ nén cả đồ thị vào URL. Bản trên GitHub Pages chạy theo cách này.
+
+## Kiến trúc
+
+| Phần | Thư mục | Làm gì |
+|---|---|---|
+| Frontend | `src/` | React 19 + TypeScript + Vite, 6 cách nhập, cột thuật toán |
+| Backend | `server/` | `node:http`, 4 API, phục vụ luôn bản build trong `dist/` |
+| Cơ sở dữ liệu | `server/data/app.db` | SQLite: bảng `graphs` (đồ thị đã lưu), `results` (cache kết quả) |
+| Dùng chung | `src/algorithms/`, `src/core/`, `src/api/wire.ts` | Thuật toán, parser, khóa cache: backend import thẳng từ frontend |
+
+| API | Làm gì |
+|---|---|
+| `GET /api/health` | Trạng thái server, số đồ thị đã lưu, số kết quả trong cache, số lần trúng cache |
+| `POST /api/run` | `{ graph, algorithm, params }` → `{ cached, execution }` |
+| `POST /api/graphs` | `{ graph }` → `{ id }` |
+| `GET /api/graphs/:id` | → `{ graph }` |
+
+Cache hai tầng khi bấm "Chạy": (1) bộ nhớ trình duyệt, (2) bảng `results` trên server, (3) chưa có thì chạy rồi lưu vào cả hai. Khóa cache là SHA-256 của đồ thị (bỏ tọa độ đỉnh), thuật toán và tham số.
+
+Biến môi trường của backend: `PORT` (mặc định 8787), `DB_PATH` (mặc định `server/data/app.db`). Frontend đọc `VITE_API_URL` nếu backend ở địa chỉ khác (mặc định `api`, cùng địa chỉ với trang).
 
 Thiết kế giao diện: [docs/design-plan.md](docs/design-plan.md). Khảo sát công cụ có sẵn: [docs/survey.md](docs/survey.md).

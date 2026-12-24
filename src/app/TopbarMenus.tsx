@@ -1,20 +1,31 @@
 import { useState, useSyncExternalStore } from 'react'
+import { saveGraphOnServer, serverStatus } from '../api/client.ts'
+import type { Graph } from '../core/types.ts'
 import { useGraphStoreApi } from '../store/hooks.ts'
 import { shareUrl } from '../store/persistence.ts'
-import { eventsToCsv } from '../study/interactionLog.ts'
-import { downloadText } from '../lib/download.ts'
-import { interactionLog } from './services.ts'
+
+/** Có server: lưu đồ thị, link ngắn `?id=...`. Không có: nén cả đồ thị vào `#g=...`. */
+async function makeShareUrl(g: Graph): Promise<string> {
+  const page = location.href.split(/[?#]/)[0]
+  if (serverStatus.get() !== 'offline') {
+    try {
+      return `${page}?id=${await saveGraphOnServer(g)}`
+    } catch {
+      // Server lỗi hoặc tắt: vẫn chia sẻ được bằng link dài.
+    }
+  }
+  return shareUrl(g, page)
+}
 
 export function ShareButton() {
   const api = useGraphStoreApi()
-  const [state, setState] = useState<{ kind: 'idle' } | { kind: 'copied' } | { kind: 'manual'; url: string }>(
-    {
-      kind: 'idle',
-    },
-  )
+  const [state, setState] = useState<
+    { kind: 'idle' } | { kind: 'saving' } | { kind: 'copied' } | { kind: 'manual'; url: string }
+  >({ kind: 'idle' })
 
   const share = async () => {
-    const url = await shareUrl(api.getState().history.present, location.href)
+    setState({ kind: 'saving' })
+    const url = await makeShareUrl(api.getState().history.present)
     try {
       await navigator.clipboard.writeText(url)
       setState({ kind: 'copied' })
@@ -27,8 +38,12 @@ export function ShareButton() {
 
   return (
     <div className="share">
-      <button type="button" className="topbar-button" onClick={share}>
-        {state.kind === 'copied' ? 'Đã sao chép liên kết' : 'Sao chép liên kết'}
+      <button type="button" className="topbar-button" onClick={share} disabled={state.kind === 'saving'}>
+        {state.kind === 'saving'
+          ? 'Đang lưu...'
+          : state.kind === 'copied'
+            ? 'Đã sao chép liên kết'
+            : 'Lưu và sao chép liên kết'}
       </button>
       {state.kind === 'manual' && (
         <input
@@ -45,38 +60,18 @@ export function ShareButton() {
   )
 }
 
-export function LogMenu() {
-  const count = useSyncExternalStore(interactionLog.subscribe, () => interactionLog.events().length)
-  const enabled = useSyncExternalStore(interactionLog.subscribe, interactionLog.isEnabled)
+const STATUS_TEXT = {
+  checking: 'Đang kết nối server',
+  online: 'Server đang chạy',
+  offline: 'Không có server, chạy trên máy',
+} as const
 
+export function ServerBadge() {
+  const status = useSyncExternalStore(serverStatus.subscribe, serverStatus.get)
   return (
-    <details className="menu">
-      <summary className="topbar-button">Nhật ký{enabled ? ` (${count})` : ''}</summary>
-      <div className="menu-body">
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={enabled}
-            onChange={(e) => interactionLog.setEnabled(e.target.checked)}
-          />
-          Ghi lại thao tác nhập
-        </label>
-        <p className="hint">Chỉ lưu trên máy này, dùng cho buổi thử nghiệm. Hiện có {count} sự kiện.</p>
-        <div className="menu-actions">
-          <button
-            type="button"
-            disabled={count === 0}
-            onClick={() =>
-              downloadText('nhat-ky-nhap-lieu.csv', eventsToCsv(interactionLog.events()), 'text/csv')
-            }
-          >
-            Tải CSV
-          </button>
-          <button type="button" disabled={count === 0} onClick={() => interactionLog.clear()}>
-            Xóa nhật ký
-          </button>
-        </div>
-      </div>
-    </details>
+    <p className={`server-badge server-badge--${status}`} role="status">
+      <span className="server-dot" aria-hidden="true" />
+      {STATUS_TEXT[status]}
+    </p>
   )
 }

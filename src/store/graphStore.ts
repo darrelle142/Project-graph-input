@@ -2,6 +2,7 @@
 import { createStore } from 'zustand/vanilla'
 import type { AlgorithmKey, AlgorithmResult, ParamValues } from '../algorithms/registry.ts'
 import type { TraceEvent } from '../algorithms/trace.ts'
+import type { RunSource } from '../api/client.ts'
 import {
   canRedo,
   canUndo,
@@ -50,6 +51,9 @@ export interface AlgorithmRunState {
   pseudocode: string[]
   events: TraceEvent[]
   result: AlgorithmResult
+  /** Kết quả lấy từ đâu và mất bao lâu (chặng 4: cache hai tầng). */
+  source?: RunSource
+  ms?: number
 }
 
 export interface CommitOptions {

@@ -10,8 +10,9 @@ import { AlgorithmPanel } from '../panel/AlgorithmPanel.tsx'
 import { GraphStoreProvider } from '../store/GraphStoreProvider.tsx'
 import { useGraph } from '../store/hooks.ts'
 import { decodeGraph, graphParamFromHash, saveGraph } from '../store/persistence.ts'
+import { checkServer, loadGraphFromServer } from '../api/client.ts'
 import { createAppStore } from './services.ts'
-import { LogMenu, ShareButton } from './TopbarMenus.tsx'
+import { ServerBadge, ShareButton } from './TopbarMenus.tsx'
 import { useShortcuts } from './useShortcuts.ts'
 import { useTheme } from './useTheme.ts'
 
@@ -55,13 +56,15 @@ export default function App() {
     }
   }, [store])
 
-  // Mở liên kết chia sẻ dạng #g=...
+  // Mở liên kết chia sẻ: ?id=... (lưu trên server) hoặc #g=... (nén trong URL).
   useEffect(() => {
+    const id = new URLSearchParams(location.search).get('id')
     const param = graphParamFromHash(location.hash)
-    if (!param) return
-    void decodeGraph(param).then((g) => {
+    const load = id ? loadGraphFromServer(id).catch(() => null) : checkServer().then(() => null)
+    void load.then(async (fromServer) => {
+      const g = fromServer ?? (param ? await decodeGraph(param) : null)
       if (g) store.getState().commit(g, 'storage', { keepPositions: false, action: 'open-shared-link' })
-      history.replaceState(null, '', location.pathname + location.search)
+      if (id || param) history.replaceState(null, '', location.pathname)
     })
   }, [store])
 
@@ -72,8 +75,8 @@ export default function App() {
           <h1>Graph Input Lab</h1>
           <GraphStatus />
           <div className="topbar-actions">
+            <ServerBadge />
             <ShareButton />
-            <LogMenu />
             <button type="button" className="topbar-button" onClick={toggleTheme}>
               {theme === 'dark' ? 'Giấy trắng' : 'Bảng đen'}
             </button>

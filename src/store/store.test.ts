@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseEdgeList } from '../core/formats/edgeList.ts'
 import { addNode, moveNode, updateEdge } from '../core/operations.ts'
-import { createInteractionLog, eventsToCsv } from '../study/interactionLog.ts'
 import { createGraphStore, type InteractionEvent } from './graphStore.ts'
 import {
   decodeGraph,
@@ -163,30 +162,5 @@ describe('persistence', () => {
     expect(await decodeGraph('không-phải-dữ-liệu')).toBeNull()
     expect(await decodeGraph(await encodeGraph(graph('A B')).then((s) => s.slice(0, 5)))).toBeNull()
     expect(graphParamFromHash('#khác=1')).toBeNull()
-  })
-})
-
-describe('interactionLog', () => {
-  it('chỉ ghi khi bật, lưu lại và xuất CSV', async () => {
-    const storage = new MemoryStorage()
-    const log = createInteractionLog(storage)
-    let calls = 0
-    const unsubscribe = log.subscribe(() => calls++)
-    log.record({ time: 0, source: 'text', action: 'edit' })
-    expect(log.events()).toEqual([])
-    log.setEnabled(true)
-    log.record({ time: 0, source: 'text', action: 'parse-error', detail: 'dòng 2, "x"' })
-    expect(log.isEnabled()).toBe(true)
-    await new Promise((r) => setTimeout(r, 350))
-    expect(createInteractionLog(storage).events()).toHaveLength(1)
-    expect(eventsToCsv(log.events())).toBe(
-      'iso_time,epoch_ms,source,action,detail\n1970-01-01T00:00:00.000Z,0,text,parse-error,"dòng 2, ""x"""\n',
-    )
-    log.clear()
-    expect(log.events()).toEqual([])
-    unsubscribe()
-    expect(calls).toBe(3)
-    storage.setItem('gil:log:v1', '{hỏng')
-    expect(createInteractionLog(storage).events()).toEqual([])
   })
 })
