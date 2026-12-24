@@ -12,7 +12,8 @@ import { useGraph } from '../store/hooks.ts'
 import { decodeGraph, graphParamFromHash, saveGraph } from '../store/persistence.ts'
 import { checkServer, loadGraphFromServer } from '../api/client.ts'
 import { createAppStore } from './services.ts'
-import { ServerBadge, ShareButton } from './TopbarMenus.tsx'
+import { BrandMark, ServerBadge, ShareButton, ThemeButton, Toaster } from './TopbarMenus.tsx'
+import { showToast } from './toast.ts'
 import { useShortcuts } from './useShortcuts.ts'
 import { useTheme } from './useTheme.ts'
 
@@ -63,7 +64,15 @@ export default function App() {
     const load = id ? loadGraphFromServer(id).catch(() => null) : checkServer().then(() => null)
     void load.then(async (fromServer) => {
       const g = fromServer ?? (param ? await decodeGraph(param) : null)
-      if (g) store.getState().commit(g, 'storage', { keepPositions: false, action: 'open-shared-link' })
+      if (g) {
+        store.getState().commit(g, 'storage', { keepPositions: false, action: 'open-shared-link' })
+        showToast('Đã mở đồ thị từ liên kết chia sẻ')
+      } else if (id || param) {
+        showToast(
+          'Không mở được liên kết: link sai hoặc server đang tắt. Đang hiện đồ thị đã lưu trên máy.',
+          'error',
+        )
+      }
       if (id || param) history.replaceState(null, '', location.pathname)
     })
   }, [store])
@@ -72,14 +81,15 @@ export default function App() {
     <GraphStoreProvider store={store}>
       <div className="app">
         <header className="topbar">
-          <h1>Graph Input Lab</h1>
+          <h1 className="brand">
+            <BrandMark />
+            Graph Input Lab
+          </h1>
           <GraphStatus />
           <div className="topbar-actions">
             <ServerBadge />
             <ShareButton />
-            <button type="button" className="topbar-button" onClick={toggleTheme}>
-              {theme === 'dark' ? 'Giấy trắng' : 'Bảng đen'}
-            </button>
+            <ThemeButton theme={theme} onToggle={toggleTheme} />
           </div>
         </header>
 
@@ -94,6 +104,7 @@ export default function App() {
           <AlgorithmPanel />
         </aside>
       </div>
+      <Toaster />
     </GraphStoreProvider>
   )
 }

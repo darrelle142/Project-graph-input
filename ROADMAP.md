@@ -206,10 +206,14 @@ Cache hai tầng: (1) bộ nhớ trình duyệt, (2) bảng `results` trên serv
 
 **Mục tiêu:** giao diện trông như một sản phẩm thật, không còn giống đồ chơi. Dựa trên 10 nguyên tắc dễ dùng của Nielsen và skill `frontend-design`.
 
-- [ ] Giao diện sáng mặc định: nền trơn, một màu nhấn, chữ và khoảng cách theo thang đều. Lưới ô ly chỉ còn trên canvas, nơi nó giúp căn đỉnh.
-- [ ] Thanh trên cùng có logo, tên đồ thị đang mở, trạng thái server, các nút chính.
-- [ ] Trạng thái hệ thống luôn hiện rõ (nguyên tắc 1 của Nielsen): đang kết nối, server tắt, đang lưu, đã sao chép link.
-- [ ] Thông báo ngắn (toast) cho các thao tác lưu, chia sẻ, lỗi mạng.
+- [x] Giao diện sáng mặc định: nền trơn, một màu nhấn, chữ và khoảng cách theo thang đều. Lưới ô ly chỉ còn trên canvas, nơi nó giúp căn đỉnh.
+- [x] Thanh trên cùng có logo, tên đồ thị đang mở, trạng thái server, các nút chính.
+- [x] Trạng thái hệ thống luôn hiện rõ (nguyên tắc 1 của Nielsen): đang kết nối, server tắt, đang lưu, đã sao chép link.
+- [x] Thông báo ngắn (toast) cho các thao tác lưu, chia sẻ, lỗi mạng.
+
+- [x] Màn hình điện thoại (390px): không còn tràn ngang; huy hiệu server chỉ còn chấm màu, chữ vẫn đọc được bằng trình đọc màn hình.
+
+> Kết quả: 343 test. Kế hoạch thiết kế bản 2 ghi trong `docs/design-plan.md`. Đã chụp kiểm tra trên Chromium ở 1440px (sáng, tối) và 390px, cả khi có và không có server; không có lỗi trong console.
 
 **Xong khi:** mọi thao tác chính có phản hồi trên màn hình; ảnh chụp màn hình sáng/tối đều gọn gàng.
 

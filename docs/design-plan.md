@@ -70,3 +70,58 @@ Màu không bao giờ là tín hiệu duy nhất: trạng thái luôn đi kèm k
 - Nền giấy dùng trắng xanh lạnh `#F6F8FA`, không dùng màu kem ấm vốn là mặc định của nhiều trang do AI tạo.
 - Không dùng thẻ bo góc có bóng cho panel; panel chỉ ngăn bằng một đường kẻ 1px màu `grid`, giống lề vở.
 - Không dùng font mono cho nhãn nhỏ; mono chỉ có mặt ở nơi cần thẳng cột.
+
+---
+
+## Phiên bản 2 (chặng 5): giao diện sản phẩm
+
+Góp ý ngày 24/12/2026: giao diện cũ trông như đồ chơi. Ẩn dụ "vở ô ly" phủ lên mọi thứ (nền kẻ ô, thẻ thuật toán tô dạ quang, nút "Bảng đen"), nên app giống bài tập hơn là công cụ. Bản 2 giữ bố cục 3 vùng và giữ màu dạ quang cho **trạng thái thuật toán trên canvas** (nơi màu có nghĩa), còn khung app thì chuyển sang kiểu trình soạn thảo chuyên nghiệp.
+
+**Người dùng:** sinh viên và giảng viên dùng app như một công cụ: mở, nhập, chạy, gửi link cho người khác.
+
+### Màu
+
+| Tên | Sáng | Tối | Dùng cho |
+|---|---|---|---|
+| `surface` | `#FFFFFF` | `#1B222C` | Thanh trên, hai panel |
+| `paper` (canvas) | `#F3F5F8` | `#141A22` | Nền vùng vẽ |
+| `canvas-grid` | `#DCE2EA` | `#26303C` | Chấm lưới trên canvas |
+| `grid` (đường kẻ) | `#E1E6ED` | `#2B3441` | Viền, đường ngăn |
+| `graphite` | `#1B2230` | `#E6EAF0` | Chữ chính, đỉnh, cạnh |
+| `ink` | `#2453C9` | `#8DB4FF` | Màu nhấn duy nhất: nút chính, lựa chọn, focus |
+
+Màu dạ quang (vàng, hồng, bạc hà) chỉ còn ở canvas và các chấm màu nhỏ đánh dấu thuật toán.
+
+### Bố cục
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ ◆ Graph Input Lab │ 5 đỉnh, 6 cạnh…      ● Server đang chạy [Chia sẻ] ☾ │
+├────────────────┬───────────────────────────────────┬─────────────────┤
+│ Nhập đồ thị    │ ┌ Chọn | Nối │ Sắp xếp  Vừa khung ┐ │ Thuật toán      │
+│ [Có hướng ◯]   │ └────────────────────────────────┘ │ ● Dijkstra    ✓ │
+│ ┌────┬────┬───┐│            canvas (lưới chấm)      │ ● Luồng cực đại │
+│ │Vẽ  │Văn │Ma ││                                    │ ● Tarjan        │
+│ ├────┼────┼───┤│                                    │ tham số         │
+│ │DS  │Imp │Sinh││                                    │ [Chạy]          │
+│ └────┴────┴───┘│                                    │ kết quả         │
+└────────────────┴───────────────────────────────────┴─────────────────┘
+                         [ thông báo ngắn (toast) ]
+```
+
+- Tab cách nhập: lưới 3 × 2 ô bằng nhau trong một khung nền xám (segmented control), không còn nút viên thuốc xuống dòng lộn xộn.
+- Thanh công cụ canvas: một khối nổi duy nhất có bóng nhẹ, vì nó nằm đè lên canvas.
+- Danh sách thuật toán: các dòng chọn một (radio) có chấm màu, không phải thẻ tô nền.
+
+### Nguyên tắc (theo 10 nguyên tắc dễ dùng của Nielsen)
+
+1. **Trạng thái hệ thống luôn hiện:** huy hiệu server, nhãn "lấy từ cache", toast khi lưu, chia sẻ, mở link.
+2. **Nói ngôn ngữ người dùng:** "Chia sẻ", "Giao diện tối", không dùng ẩn dụ "Bảng đen", "Giấy trắng".
+3. **Nhất quán:** một màu nhấn, hai mức bo góc (6px cho nút và ô nhập, 10px cho khối nổi), bóng chỉ dành cho thứ nổi trên canvas.
+4. **Báo lỗi rõ và chỉ cách sửa:** link hỏng thì nói link hỏng; server tắt thì nói app vẫn chạy trên máy.
+
+### Rà lại so với các lối mòn
+
+- Ý đầu là kit thẻ SaaS (mọi thứ trong thẻ bo góc có bóng). Bỏ: panel vẫn chỉ ngăn bằng đường kẻ 1px, chỉ khối nổi trên canvas mới có bóng.
+- Không dùng nền gần đen với một màu nhấn chói cho chế độ tối; chọn xanh đá phiến `#1B222C` với nhấn xanh dịu `#8DB4FF`, cùng họ với bản sáng.
+- Không thêm nhãn viết hoa toàn bộ phía trên tiêu đề, không dùng font mono cho nhãn.

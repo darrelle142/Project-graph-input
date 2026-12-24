@@ -1,4 +1,4 @@
-// Cách nhập 2.1: vẽ trực tiếp trên giấy ô ly.
+// Cách nhập 2.1: vẽ trực tiếp trên canvas.
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { algorithmInfo, resolveParams } from '../../algorithms/registry.ts'
 import { analyzeGraph } from '../../core/analysis.ts'
@@ -308,7 +308,7 @@ export function GraphCanvas() {
       ? pending
         ? `Bấm đỉnh thứ hai để nối với ${findNode(graph, pending)?.label}. Bấm lại ${findNode(graph, pending)?.label} để hủy.`
         : 'Kéo từ đỉnh này sang đỉnh khác để nối cạnh, hoặc bấm lần lượt hai đỉnh.'
-      : 'Bấm đúp vào giấy để thêm đỉnh. Kéo đỉnh để di chuyển, giữ Shift khi kéo để nối cạnh. Bấm đúp vào đỉnh hoặc trọng số để sửa.'
+      : 'Bấm đúp vào chỗ trống để thêm đỉnh. Kéo đỉnh để di chuyển, giữ Shift khi kéo để nối cạnh. Bấm đúp vào đỉnh hoặc trọng số để sửa.'
 
   return (
     <>
@@ -422,7 +422,7 @@ export function GraphCanvas() {
 
       {graph.nodes.length === 0 && (
         <p className="canvas-empty">
-          Bấm đúp vào giấy để thêm đỉnh đầu tiên, hoặc chọn một cách nhập ở cột bên trái.
+          Bấm đúp vào chỗ trống để thêm đỉnh đầu tiên, hoặc chọn một cách nhập ở cột bên trái.
         </p>
       )}
 

@@ -50,7 +50,7 @@ function GraphFlags() {
 export function DrawHelp() {
   return (
     <div className="draw-help">
-      <p>Vẽ thẳng lên giấy ô ly ở giữa màn hình.</p>
+      <p>Vẽ trực tiếp trên vùng giữa màn hình.</p>
       <dl>
         <dt>Thêm đỉnh</dt>
         <dd>
@@ -70,7 +70,7 @@ export function DrawHelp() {
         <dd>
           <kbd>Ctrl</kbd> + <kbd>Z</kbd>, làm lại <kbd>Ctrl</kbd> + <kbd>Y</kbd>
         </dd>
-        <dt>Di chuyển giấy</dt>
+        <dt>Di chuyển khung nhìn</dt>
         <dd>Kéo chỗ trống; lăn chuột để phóng to</dd>
       </dl>
     </div>

@@ -1,37 +1,45 @@
-/* Xem docs/design-plan.md: "Vở ô ly và bút dạ quang" / "Bảng đen phấn trắng" */
+/* Xem docs/design-plan.md, phần "Phiên bản 2: giao diện sản phẩm". */
 :root {
   color-scheme: light;
-  --paper: #f6f8fa;
-  --grid: #d9e4ee;
-  --graphite: #2a2e35;
-  --graphite-soft: #5b626d;
-  --ink: #2453c9;
-  --hl-yellow: #ffd43b;
-  --hl-pink: #f0457a;
-  --hl-mint: #1fae8c;
   --surface: #ffffff;
+  --paper: #f3f5f8;
+  --canvas-grid: #dce2ea;
+  --grid: #e1e6ed;
+  --graphite: #1b2230;
+  --graphite-soft: #5e6876;
+  --ink: #2453c9;
+  --ink-soft: color-mix(in srgb, var(--ink) 9%, var(--surface));
+  --hl-yellow: #ffd43b;
+  --hl-pink: #e23d6d;
+  --hl-mint: #1a9e7f;
+  --shadow-float: 0 1px 2px rgb(27 34 48 / 0.06), 0 6px 18px rgb(27 34 48 / 0.08);
 
   --font-ui: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-code: 'JetBrains Mono', ui-monospace, monospace;
+  --fs-xs: 0.75rem;
   --fs-sm: 0.8125rem;
-  --fs-md: 1rem;
-  --fs-lg: 1.25rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.125rem;
   --fs-xl: 1.5625rem;
+  --radius: 6px;
+  --radius-float: 10px;
 
   --grid-size: 24px;
   --panel-left: 340px;
-  --panel-right: 300px;
+  --panel-right: 320px;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: #1f2a26;
-  --grid: #2c3b35;
-  --graphite: #e9ede6;
-  --graphite-soft: #a9b4ad;
+  --surface: #1b222c;
+  --paper: #141a22;
+  --canvas-grid: #26303c;
+  --grid: #2b3441;
+  --graphite: #e6eaf0;
+  --graphite-soft: #9aa5b4;
   --ink: #8db4ff;
   --hl-yellow: #f5d547;
   --hl-pink: #ff7aa2;
   --hl-mint: #4fd8b4;
-  --surface: #18211e;
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
 }

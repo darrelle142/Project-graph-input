@@ -1,8 +1,19 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetApiState } from '../api/client.ts'
 import App from './App.tsx'
 
-beforeEach(() => localStorage.clear())
+// jsdom chưa có Blob.stream() nên không nén được link #g=...; phần nén đã có test riêng trong store.test.ts.
+vi.mock('../store/persistence.ts', async (original) => ({
+  ...(await original<typeof import('../store/persistence.ts')>()),
+  shareUrl: async (_g: unknown, base: string) => `${base}#g=nen`,
+}))
+
+beforeEach(() => {
+  localStorage.clear()
+  resetApiState()
+})
+afterEach(() => vi.unstubAllGlobals())
 
 describe('App', () => {
   it('hiện 6 cách nhập và 3 thuật toán', () => {
@@ -18,6 +29,20 @@ describe('App', () => {
     const tab = screen.getByRole('tab', { name: 'Ma trận kề' })
     fireEvent.click(tab)
     expect(tab).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('không có server: báo trạng thái, nút Chia sẻ vẫn sao chép được link dài', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render(<App />)
+    expect(await screen.findByText('Không có server, chạy trên máy')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chia sẻ' }))
+    expect(
+      await screen.findByText('Không có server: đã sao chép liên kết chứa cả đồ thị'),
+    ).toBeInTheDocument()
+    expect(writeText.mock.calls[0][0]).toMatch(/#g=/)
   })
 
   it('thanh trạng thái lấy từ đồ thị mẫu', () => {
