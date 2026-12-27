@@ -17,9 +17,10 @@ Web app để **nhập đồ thị theo nhiều cách**, **chạy 3 thuật toá
 | 3 | Engine thuật toán & trace | 1–2 tuần | 3 thuật toán xuất ra chuỗi sự kiện |
 | 4 | Backend & cơ sở dữ liệu | 1 tuần | API, SQLite, cache kết quả, link chia sẻ ngắn |
 | 5 | Giao diện sản phẩm | 1 tuần | Giao diện theo kiểu sản phẩm thật, trạng thái kết nối server |
-| 6 | Trực quan hóa & trình phát | 2–3 tuần | Player từng bước, 3 kiểu hiển thị riêng |
-| 7 | Kiểm thử, hoàn thiện, triển khai | 1 tuần | E2E test, a11y, deploy |
-| 8 | Báo cáo & demo | 1 tuần | Báo cáo, slide, video |
+| 6 | Tài khoản và các trang | 1 tuần | Đăng nhập, lưu nhiều đồ thị thành các trang, tự lưu |
+| 7 | Trực quan hóa & trình phát | 2–3 tuần | Player từng bước, 3 kiểu hiển thị riêng |
+| 8 | Kiểm thử, hoàn thiện, triển khai | 1 tuần | E2E test, a11y, deploy |
+| 9 | Báo cáo & demo | 1 tuần | Báo cáo, slide, video |
 
 Chặng "Nghiên cứu người dùng" trước đây đã bỏ (xem phần mở đầu).
 
@@ -46,12 +47,12 @@ Chặng "Nghiên cứu người dùng" trước đây đã bỏ (xem phần mở
 
 | Skill | Áp dụng ở chặng | Dùng để |
 |---|---|---|
-| `frontend-design` | 0, 2, 5, 6 | Chọn hướng thẩm mỹ riêng, tránh giao diện "mẫu AI": lập bảng màu 4–6 mã hex, font, wireframe ASCII trước khi code |
-| `vercel-composition-patterns` | 2, 6 | Compound component cho editor và player, tránh prop boolean lan tràn |
-| `vercel-react-best-practices` | 2, 6, 7 | Tránh re-render khi kéo đỉnh (`rerender-use-ref-transient-values`), `useDeferredValue` cho ô nhập văn bản, lazy load từng thuật toán (`bundle-dynamic-imports`), giảm độ chính xác tọa độ SVG |
-| `webapp-testing` | 5, 7 | Script Playwright kiểm thử luồng nhập và chụp ảnh màn hình |
-| `ponytail` | 4, 5 | Thay đổi nhỏ nhất mà đủ: không thêm thư viện hay lớp trừu tượng khi chưa cần |
-| `avoid-ai-writing` | 8 | Rà lại báo cáo và README cho văn phong tự nhiên |
+| `frontend-design` | 0, 2, 5, 6, 7 | Chọn hướng thẩm mỹ riêng, tránh giao diện "mẫu AI": lập bảng màu 4–6 mã hex, font, wireframe ASCII trước khi code |
+| `vercel-composition-patterns` | 2, 7 | Compound component cho editor và player, tránh prop boolean lan tràn |
+| `vercel-react-best-practices` | 2, 7, 8 | Tránh re-render khi kéo đỉnh (`rerender-use-ref-transient-values`), `useDeferredValue` cho ô nhập văn bản, lazy load từng thuật toán (`bundle-dynamic-imports`), giảm độ chính xác tọa độ SVG |
+| `webapp-testing` | 5, 6, 8 | Script Playwright kiểm thử luồng nhập và chụp ảnh màn hình |
+| `ponytail` | 4, 5, 6 | Thay đổi nhỏ nhất mà đủ: không thêm thư viện hay lớp trừu tượng khi chưa cần |
+| `avoid-ai-writing` | 9 | Rà lại báo cáo và README cho văn phong tự nhiên |
 
 ---
 
@@ -120,7 +121,7 @@ interface Graph { directed: boolean; weighted: boolean; nodes: GraphNode[]; edge
 
 Chi tiết cần làm:
 
-- [x] Store dùng chung, mỗi editor là một "view" của store *(`src/store/`, zustand)*. Store tạo theo `<GraphStoreProvider>`, nên chặng 6 có thể đặt hai đồ thị cạnh nhau để so sánh.
+- [x] Store dùng chung, mỗi editor là một "view" của store *(`src/store/`, zustand)*. Store tạo theo `<GraphStoreProvider>`, nên chặng 7 có thể đặt hai đồ thị cạnh nhau để so sánh.
 - [x] ~~Compound component `<GraphEditor.*>`~~ → mỗi cách nhập là một component độc lập chỉ đọc/ghi store (`src/input/*`), `InputPanel` nhận các panel qua props. Cách này đạt cùng mục tiêu "ghép bố cục tùy ý" mà gọn hơn.
 - [x] Ô văn bản: CodeMirror 6, parse sau 250 ms ngừng gõ (thay cho `useDeferredValue`, vì CodeMirror tự quản lý nội dung). Các lần gõ liên tiếp gộp thành một bước hoàn tác. CodeMirror được tải lười.
 - [x] Khi kéo đỉnh, tọa độ tạm nằm trong state cục bộ của canvas, chỉ commit vào store khi thả chuột.
@@ -169,7 +170,7 @@ Phương án thay thế nếu muốn đổi: A* (thêm tham số heuristic), Bel
 - [x] Unit test đối chiếu kết quả với lời giải đúng trên 25 đồ thị sinh ngẫu nhiên cho mỗi thuật toán (Bellman-Ford, lát cắt vét cạn, bao đóng bắc cầu, thử bỏ từng cạnh/đỉnh), cùng các trường hợp biên: đồ thị rỗng, một đỉnh, không liên thông, `s = t`, cạnh song song, khuyên.
 - [x] Lazy load từng thuật toán (`bundle-dynamic-imports`): build ra 3 chunk riêng `dijkstra`, `maxFlow`, `tarjan`, chỉ tải khi bấm chạy.
 
-> Kết quả: 328 test. `replay.ts` dựng lại trạng thái từ trace; test kiểm tra phát lại hết trace cho đúng kết quả cuối. Kết quả hiện dạng bảng ở cột phải; hoạt ảnh từng bước để chặng 6.
+> Kết quả: 328 test. `replay.ts` dựng lại trạng thái từ trace; test kiểm tra phát lại hết trace cho đúng kết quả cuối. Kết quả hiện dạng bảng ở cột phải; hoạt ảnh từng bước để chặng 7.
 
 **Xong khi:** cả 3 thuật toán qua toàn bộ test, trace phát lại cho ra đúng kết quả cuối cùng.
 
@@ -219,7 +220,32 @@ Cache hai tầng: (1) bộ nhớ trình duyệt, (2) bảng `results` trên serv
 
 ---
 
-## Chặng 6 — Trực quan hóa & trình phát
+## Chặng 6 — Tài khoản và các trang
+
+**Mục tiêu:** người dùng có tài khoản, lưu nhiều đồ thị thành các trang (giống Microsoft Whiteboard), bấm vào trang nào thì đồ thị của trang đó hiện ra, sửa xong tự lưu. Khách vẫn dùng như trước: một đồ thị lưu trên máy.
+
+| API | Làm gì |
+|---|---|
+| `POST /api/auth/register`, `/login`, `/logout` | Tạo tài khoản, đăng nhập, đăng xuất (cookie phiên `HttpOnly; SameSite=Lax`) |
+| `GET /api/auth/me` | Đang đăng nhập bằng tài khoản nào |
+| `GET`, `POST /api/pages` | Danh sách trang của tôi, tạo trang mới |
+| `GET`, `PUT`, `DELETE /api/pages/:id` | Mở, lưu (đồ thị và/hoặc tên), xóa; chỉ chủ trang làm được |
+
+- [x] Bảng `users`, `sessions`, `pages` trong SQLite (`server/accounts.ts`). Mật khẩu băm bằng `scrypt` có sẵn trong `node:crypto`; CSDL chỉ lưu mã băm của token phiên.
+- [x] Bảo mật: tên đăng nhập không phân biệt hoa thường, mật khẩu ít nhất 8 ký tự, khóa 15 phút sau 10 lần đăng nhập sai, trang của người khác báo "không tìm thấy", mỗi tài khoản tối đa 200 trang.
+- [x] Tự lưu: ngừng sửa 0,8 giây thì gửi `PUT`; chuyển trang, đăng xuất, đóng tab thì lưu nốt trước. Chuyển trang xóa lịch sử hoàn tác để Ctrl+Z không kéo đồ thị trang cũ sang trang mới.
+- [x] Lần đầu đăng nhập, đồ thị đang vẽ trên máy trở thành trang đầu tiên. Mở link chia sẻ khi đã đăng nhập thì đồ thị thành một trang mới. Đăng xuất thì thay bằng đồ thị mẫu, không để lại đồ thị của tài khoản trên máy dùng chung.
+- [x] Giao diện: cột "Trang" bên trái, tên trang sửa trực tiếp trên thanh trên kèm trạng thái "Đang lưu..." / "Đã lưu", hộp thoại đăng nhập và tạo tài khoản, menu tài khoản. Không có server (GitHub Pages) thì ẩn hết phần này.
+
+Cố tình chưa làm: đăng nhập bằng Google, xác thực email, quên mật khẩu, nhiều người sửa cùng lúc.
+
+> Kết quả: 356 test (6 test API tài khoản và trang chạy server thật, 6 test tự lưu và chuyển trang, 1 test dữ liệu gửi lên). Thử trên Chromium: tạo tài khoản, thêm trang, gõ đồ thị, đổi tên, chuyển trang, tải lại trang, đăng nhập từ trình duyệt thứ hai thấy đúng các trang, xóa trang, đăng xuất; không có lỗi trong console.
+
+**Xong khi:** đăng nhập ở hai trình duyệt khác nhau thấy cùng các trang; tải lại trang không mất thay đổi.
+
+---
+
+## Chặng 7 — Trực quan hóa & trình phát
 
 **Mục tiêu:** người xem hiểu thuật toán đang nghĩ gì ở từng bước. Mỗi thuật toán có một ẩn dụ hình ảnh riêng.
 
@@ -264,7 +290,7 @@ Cache hai tầng: (1) bộ nhớ trình duyệt, (2) bảng `results` trên serv
 
 ---
 
-## Chặng 7 — Kiểm thử, hoàn thiện, triển khai
+## Chặng 8 — Kiểm thử, hoàn thiện, triển khai
 
 - [ ] E2E bằng Playwright theo skill `webapp-testing`:
   - Nhập đồ thị bằng từng phương thức → kiểm tra số đỉnh/cạnh.
@@ -281,11 +307,11 @@ Cache hai tầng: (1) bộ nhớ trình duyệt, (2) bảng `results` trên serv
 
 ---
 
-## Chặng 8 — Báo cáo & demo
+## Chặng 9 — Báo cáo & demo
 
 - [ ] Báo cáo: đặt vấn đề → khảo sát → thiết kế (frontend, backend, cơ sở dữ liệu) → cài đặt → kiểm thử → kết luận và hướng phát triển.
 - [ ] README có ảnh GIF demo, link web, hướng dẫn chạy local.
-- [ ] Video demo 3–5 phút: nhập đồ thị bằng 2–3 cách, chạy cả 3 thuật toán, lưu và mở lại bằng link.
+- [ ] Video demo 3–5 phút: nhập đồ thị bằng 2–3 cách, chạy cả 3 thuật toán, đăng nhập, lưu thành các trang, mở lại bằng link.
 - [ ] Slide thuyết trình.
 - [ ] Rà văn phong bằng skill `avoid-ai-writing`.
 
@@ -299,7 +325,7 @@ graph-input-lab/
 ├── docs/
 │   ├── survey.md            # khảo sát công cụ có sẵn (chặng 0)
 │   └── design-plan.md       # bảng màu, font, wireframe (chặng 0, cập nhật ở chặng 5)
-├── server/                  # backend: API, SQLite, cache (chặng 4)
+├── server/                  # backend: API, SQLite, cache (chặng 4), tài khoản và trang (chặng 6)
 ├── src/
 │   ├── core/                # model Graph, thao tác, undo/redo, kiểm tra hợp lệ
 │   │   └── formats/         # parser/serializer cho từng định dạng
