@@ -28,20 +28,16 @@ function NeighborInput({ from, fromLabel, listId }: { from: NodeId; fromLabel: s
     if (parsed.error) return setError(parsed.error)
     if (parsed.items.length === 0) return
     try {
-      api.getState().commit(
-        (g) => {
-          let out: Graph = g
-          for (const item of parsed.items) {
-            if (!findNodeByLabel(out, item.label)) out = addNode(out, { label: item.label })
-            const to = findNodeByLabel(out, item.label)!.id
-            if (item.weight !== undefined) out = setWeighted(out, true)
-            out = addEdge(out, from, to, out.weighted ? { weight: item.weight ?? 1 } : {})
-          }
-          return out
-        },
-        'adjacency',
-        { action: 'add-neighbors' },
-      )
+      api.getState().commit((g) => {
+        let out: Graph = g
+        for (const item of parsed.items) {
+          if (!findNodeByLabel(out, item.label)) out = addNode(out, { label: item.label })
+          const to = findNodeByLabel(out, item.label)!.id
+          if (item.weight !== undefined) out = setWeighted(out, true)
+          out = addEdge(out, from, to, out.weighted ? { weight: item.weight ?? 1 } : {})
+        }
+        return out
+      }, 'adjacency')
       setValue('')
       setError(null)
     } catch (err) {
@@ -97,7 +93,7 @@ export function AdjacencyEditor() {
     const problem = name ? labelProblem(name) : null
     if (problem) return setNewError(problem)
     if (name && findNodeByLabel(graph, name)) return setNewError(`Đỉnh "${name}" đã có`)
-    api.getState().commit((g) => addNode(g, name ? { label: name } : {}), 'adjacency', { action: 'add-node' })
+    api.getState().commit((g) => addNode(g, name ? { label: name } : {}), 'adjacency')
     setNewLabel('')
     setNewError(null)
   }
@@ -124,9 +120,7 @@ export function AdjacencyEditor() {
                 type="button"
                 className="row-remove"
                 aria-label={`Xóa đỉnh ${node.label}`}
-                onClick={() =>
-                  api.getState().commit((g) => removeNode(g, node.id), 'adjacency', { action: 'remove-node' })
-                }
+                onClick={() => api.getState().commit((g) => removeNode(g, node.id), 'adjacency')}
               >
                 ×
               </button>
@@ -151,9 +145,7 @@ export function AdjacencyEditor() {
                           return
                         }
                         if (w !== (edge.weight ?? 1)) {
-                          api.getState().commit((g) => updateEdge(g, edge.id, { weight: w }), 'adjacency', {
-                            action: 'edit-weight',
-                          })
+                          api.getState().commit((g) => updateEdge(g, edge.id, { weight: w }), 'adjacency')
                         }
                       }}
                       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
@@ -162,11 +154,7 @@ export function AdjacencyEditor() {
                   <button
                     type="button"
                     aria-label={`Xóa cạnh ${node.label}${arrow}${label.get(to)}`}
-                    onClick={() =>
-                      api
-                        .getState()
-                        .commit((g) => removeEdge(g, edge.id), 'adjacency', { action: 'remove-edge' })
-                    }
+                    onClick={() => api.getState().commit((g) => removeEdge(g, edge.id), 'adjacency')}
                   >
                     ×
                   </button>

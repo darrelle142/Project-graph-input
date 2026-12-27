@@ -46,10 +46,7 @@ function ExportSection() {
         <button
           type="button"
           className="secondary"
-          onClick={() => {
-            downloadText(`do-thi${FORMATS[format].extensions[0]}`, text())
-            api.getState().report('import', 'export-file', format)
-          }}
+          onClick={() => downloadText(`do-thi${FORMATS[format].extensions[0]}`, text())}
         >
           Tải file
         </button>
@@ -89,7 +86,6 @@ export function ImportPanel() {
     setFileError(null)
     setFileName(file.name)
     setText(await file.text())
-    api.getState().report('import', 'read-file', file.name)
   }
 
   const onDrop = (e: DragEvent) => {
@@ -170,11 +166,7 @@ export function ImportPanel() {
             type="button"
             className="primary"
             disabled={!usable}
-            onClick={() =>
-              api
-                .getState()
-                .commit(result.graph, 'import', { keepPositions: false, action: `import:${format}` })
-            }
+            onClick={() => api.getState().commit(result.graph, 'import', { keepPositions: false })}
           >
             Thay bằng đồ thị này
           </button>

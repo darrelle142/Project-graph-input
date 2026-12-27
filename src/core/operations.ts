@@ -134,11 +134,6 @@ export function updateEdge(
   return { ...g, edges: g.edges.map((e) => (e.id === id ? { ...e, ...patch } : e)) }
 }
 
-export function reverseEdge(g: Graph, id: EdgeId): Graph {
-  requireEdge(g, id)
-  return { ...g, edges: g.edges.map((e) => (e.id === id ? { ...e, from: e.to, to: e.from } : e)) }
-}
-
 export function removeEdge(g: Graph, id: EdgeId): Graph {
   requireEdge(g, id)
   return { ...g, edges: g.edges.filter((e) => e.id !== id) }

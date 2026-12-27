@@ -75,7 +75,7 @@ export default function App() {
       if (g) {
         // Đã đăng nhập: đồ thị nhận được thành một trang mới, không đè lên trang đang có.
         if (workspace.store.getState().user) await workspace.adopt(g, 'Từ liên kết chia sẻ')
-        else store.getState().commit(g, 'storage', { keepPositions: false, action: 'open-shared-link' })
+        else store.getState().commit(g, 'storage', { keepPositions: false })
         showToast('Đã mở đồ thị từ liên kết chia sẻ')
       } else if (id || param) {
         showToast(

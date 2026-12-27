@@ -97,8 +97,3 @@ export function detectFormat(text: string): GraphFormat {
   }
   return 'edge-list'
 }
-
-export function parseAuto(text: string, opts?: ParseOptions): ParseResult & { format: GraphFormat } {
-  const format = detectFormat(text)
-  return { ...FORMATS[format].parse(text, opts), format }
-}

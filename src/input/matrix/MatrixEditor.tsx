@@ -48,15 +48,11 @@ export function MatrixEditor() {
     const existing = cells.get(key) ?? []
     const from = graph.nodes[i].id
     const to = graph.nodes[j].id
-    api.getState().commit(
-      (g) => {
-        if (value === null) return existing.reduce((acc, id) => removeEdge(acc, id), g)
-        if (existing.length > 0) return g.weighted ? updateEdge(g, existing[0], { weight: value }) : g
-        return addEdge(g, from, to, g.weighted ? { weight: value } : {})
-      },
-      'matrix',
-      { action: value === null ? 'clear-cell' : 'set-cell' },
-    )
+    api.getState().commit((g) => {
+      if (value === null) return existing.reduce((acc, id) => removeEdge(acc, id), g)
+      if (existing.length > 0) return g.weighted ? updateEdge(g, existing[0], { weight: value }) : g
+      return addEdge(g, from, to, g.weighted ? { weight: value } : {})
+    }, 'matrix')
   }
 
   const focusCell = (i: number, j: number) => {
@@ -142,9 +138,7 @@ export function MatrixEditor() {
                     type="button"
                     className="row-remove"
                     aria-label={`Xóa đỉnh ${row.label}`}
-                    onClick={() =>
-                      api.getState().commit((g) => removeNode(g, row.id), 'matrix', { action: 'remove-node' })
-                    }
+                    onClick={() => api.getState().commit((g) => removeNode(g, row.id), 'matrix')}
                   >
                     ×
                   </button>
@@ -216,7 +210,7 @@ export function MatrixEditor() {
       <button
         type="button"
         className="secondary"
-        onClick={() => api.getState().commit((g) => addNode(g), 'matrix', { action: 'add-node' })}
+        onClick={() => api.getState().commit((g) => addNode(g), 'matrix')}
       >
         Thêm đỉnh
       </button>

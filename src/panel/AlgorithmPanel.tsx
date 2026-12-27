@@ -9,6 +9,7 @@ import {
 } from '../algorithms/registry.ts'
 import { runWithCache, type RunSource } from '../api/client.ts'
 import type { Graph } from '../core/types.ts'
+import { canRun } from '../core/validation.ts'
 import { useGraph, useGraphStore, useGraphStoreApi } from '../store/hooks.ts'
 import { ResultView } from './ResultView.tsx'
 
@@ -99,14 +100,13 @@ export function AlgorithmPanel() {
   const info = algorithmInfo(key)
   const values = resolveParams(info, graph, stored)
   const issues = info.validate(graph, values)
-  const blocked = issues.some((i) => i.severity === 'error')
+  const blocked = !canRun(issues)
 
   const start = async () => {
     setStatus({ loading: true })
     try {
       const { execution, source, ms } = await runWithCache(graph, key, values)
       api.getState().setRun({ key, params: values, graph, ...execution, source, ms })
-      api.getState().report('algorithm', `run:${key}`, `${execution.events.length} bước`)
       setStatus({ loading: false })
     } catch (err) {
       setStatus({ loading: false, error: err instanceof Error ? err.message : String(err) })

@@ -54,10 +54,7 @@ export function GeneratorPanel() {
       className="generator-panel"
       onSubmit={(e) => {
         e.preventDefault()
-        api.getState().commit(generateGraph(p), 'generator', {
-          keepPositions: false,
-          action: `generate:${p.kind}`,
-        })
+        api.getState().commit(generateGraph(p), 'generator', { keepPositions: false })
       }}
     >
       <label className="field">

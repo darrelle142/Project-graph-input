@@ -74,14 +74,7 @@ export default function TextEditor() {
       const store = api.getState()
       // JSON/DOT sai cú pháp thì gần như không đọc được gì: giữ nguyên đồ thị cho đến khi sửa xong.
       if (!(errors && (fmt === 'json' || fmt === 'dot'))) {
-        store.commit(result.graph, 'text', { coalesce: true, action: `text-edit:${fmt}` })
-      }
-      if (errors) {
-        const detail = result.issues
-          .filter((i) => i.severity === 'error')
-          .map((i) => `${i.line}:${i.column} ${i.message}`)
-          .join(' | ')
-        store.report('text', 'parse-error', detail)
+        store.commit(result.graph, 'text', { coalesce: true })
       }
       ownRevision.current = api.getState().lastEdit.revision
       setIssueState({ issues: result.issues, revision: ownRevision.current })

@@ -1,4 +1,4 @@
-// Sinh đồ thị mẫu có seed, để cùng một seed luôn ra cùng một đồ thị (quan trọng cho chặng 5).
+// Sinh đồ thị mẫu có seed, để cùng một seed luôn ra cùng một đồ thị (test và link chia sẻ ra đúng đồ thị).
 import { labelForIndex } from './operations.ts'
 import type { Graph, GraphEdge, GraphNode } from './types.ts'
 

@@ -19,7 +19,7 @@ export function useShortcuts(store: GraphStore) {
       else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) s.redo()
       else if (mod || e.altKey) return
       else if (key === 'delete' || key === 'backspace') s.deleteSelection()
-      else if (key === 'n') s.commit((g) => addNode(g), 'canvas', { action: 'add-node-key' })
+      else if (key === 'n') s.commit((g) => addNode(g), 'canvas')
       else if (key === 'e') s.setTool(s.tool === 'connect' ? 'select' : 'connect')
       else if (key === 'v') s.setTool('select')
       else if (key === 'escape') {

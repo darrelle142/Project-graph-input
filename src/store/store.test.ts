@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseEdgeList } from '../core/formats/edgeList.ts'
 import { addNode, moveNode, updateEdge } from '../core/operations.ts'
-import { createGraphStore, type InteractionEvent } from './graphStore.ts'
+import { createGraphStore } from './graphStore.ts'
 import {
   decodeGraph,
   encodeGraph,
@@ -17,13 +17,8 @@ const graph = (text: string) => parseEdgeList(text).graph
 
 function setup(text = 'A B 1\nB C 2') {
   let clock = 1000
-  const events: InteractionEvent[] = []
-  const store = createGraphStore({
-    initial: graph(text),
-    onEvent: (e) => events.push(e),
-    now: () => clock,
-  })
-  return { store, events, tick: (ms: number) => (clock += ms) }
+  const store = createGraphStore({ initial: graph(text), now: () => clock })
+  return { store, tick: (ms: number) => (clock += ms) }
 }
 
 class MemoryStorage {
@@ -34,12 +29,11 @@ class MemoryStorage {
 }
 
 describe('graphStore', () => {
-  it('commit tăng revision, ghi nguồn và sự kiện', () => {
-    const { store, events } = setup()
-    expect(store.getState().commit((g) => addNode(g), 'canvas', { action: 'add-node' })).toBe(true)
+  it('commit tăng revision và ghi nguồn', () => {
+    const { store } = setup()
+    expect(store.getState().commit((g) => addNode(g), 'canvas')).toBe(true)
     expect(store.getState().lastEdit).toEqual({ source: 'canvas', revision: 1 })
     expect(store.getState().history.present.nodes).toHaveLength(4)
-    expect(events).toEqual([{ time: 1000, source: 'canvas', action: 'add-node', detail: '4 đỉnh, 2 cạnh' }])
   })
 
   it('bỏ qua commit không đổi nội dung (ví dụ gõ lại cùng văn bản)', () => {
@@ -85,11 +79,11 @@ describe('graphStore', () => {
     expect(store.getState().history.past).toHaveLength(2)
   })
 
-  it('undo/redo đổi nguồn thành history và ghi sự kiện', () => {
-    const { store, events } = setup()
+  it('undo/redo đổi nguồn thành history', () => {
+    const { store } = setup()
     const s = () => store.getState()
     s().undo()
-    expect(events).toEqual([])
+    expect(s().lastEdit.revision).toBe(0)
     s().commit((g) => addNode(g), 'canvas')
     expect(s().canUndo()).toBe(true)
     s().undo()
@@ -97,7 +91,7 @@ describe('graphStore', () => {
     expect(s().canRedo()).toBe(true)
     s().redo()
     s().redo()
-    expect(events.map((e) => e.action)).toEqual(['edit', 'undo', 'redo'])
+    expect(s().canRedo()).toBe(false)
   })
 
   it('xóa vùng chọn và bỏ id không còn tồn tại', () => {
@@ -125,7 +119,6 @@ describe('graphStore', () => {
     })
     expect(store.getState().history.present.nodes[0].x).toBe(1)
     store.getState().setTool('connect')
-    store.getState().report('text', 'parse-error')
     expect(store.getState().tool).toBe('connect')
   })
 })

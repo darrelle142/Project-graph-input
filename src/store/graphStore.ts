@@ -28,13 +28,6 @@ export type InputSource =
   | 'storage'
   | 'algorithm'
 
-export interface InteractionEvent {
-  time: number
-  source: InputSource
-  action: string
-  detail?: string
-}
-
 export interface Selection {
   nodeIds: NodeId[]
   edgeIds: EdgeId[]
@@ -42,7 +35,7 @@ export interface Selection {
 
 export type CanvasTool = 'select' | 'connect'
 
-/** Kết quả một lần chạy thuật toán, kèm trace để chặng 4 phát lại. */
+/** Kết quả một lần chạy thuật toán, kèm trace để chặng 7 phát lại. */
 export interface AlgorithmRunState {
   key: AlgorithmKey
   params: ParamValues
@@ -61,8 +54,6 @@ export interface CommitOptions {
   coalesce?: boolean
   /** Chép tọa độ cũ theo tên đỉnh (mặc định có). Import/sinh mẫu thì tắt để bố trí lại. */
   keepPositions?: boolean
-  /** Tên hành động để ghi nhật ký, ví dụ "add-node". */
-  action?: string
 }
 
 export interface GraphStoreState {
@@ -92,15 +83,13 @@ export interface GraphStoreState {
   setRun: (run: AlgorithmRunState | null) => void
   /** Mở một đồ thị khác hẳn (chuyển trang): xóa lịch sử hoàn tác để Ctrl+Z không kéo đồ thị trang cũ sang. */
   load: (graph: Graph) => void
-  /** Ghi một sự kiện không làm đổi đồ thị, ví dụ lỗi cú pháp khi gõ. */
-  report: (source: InputSource, action: string, detail?: string) => void
 }
 
 export interface GraphStoreOptions {
   initial: Graph
   /** Điền tọa độ cho đỉnh mới. Mặc định giữ nguyên (test không cần bố trí). */
   layout?: (g: Graph) => Graph
-  onEvent?: (e: InteractionEvent) => void
+  /** Đồng hồ cho việc gộp bước hoàn tác; test thay bằng đồng hồ giả. */
   now?: () => number
 }
 
@@ -116,12 +105,8 @@ function pruneSelection(g: Graph, s: Selection): Selection {
   return nodeIds.length === s.nodeIds.length && edgeIds.length === s.edgeIds.length ? s : { nodeIds, edgeIds }
 }
 
-export function createGraphStore({ initial, layout = (g) => g, onEvent, now = Date.now }: GraphStoreOptions) {
+export function createGraphStore({ initial, layout = (g) => g, now = Date.now }: GraphStoreOptions) {
   let last = { source: 'storage' as InputSource, time: -Infinity }
-  const emit = (source: InputSource, action: string, detail?: string) =>
-    onEvent?.(
-      detail === undefined ? { time: now(), source, action } : { time: now(), source, action, detail },
-    )
 
   return createStore<GraphStoreState>()((set, get) => ({
     history: createHistory(layout(initial)),
@@ -148,7 +133,6 @@ export function createGraphStore({ initial, layout = (g) => g, onEvent, now = Da
         lastEdit: { source, revision: lastEdit.revision + 1 },
         selection: pruneSelection(graph, selection),
       })
-      emit(source, opts.action ?? 'edit', `${graph.nodes.length} đỉnh, ${graph.edges.length} cạnh`)
       return true
     },
 
@@ -162,7 +146,6 @@ export function createGraphStore({ initial, layout = (g) => g, onEvent, now = Da
         lastEdit: { source: 'history', revision: lastEdit.revision + 1 },
         selection: pruneSelection(h.present, selection),
       })
-      emit('history', 'undo')
     },
 
     redo: () => {
@@ -175,7 +158,6 @@ export function createGraphStore({ initial, layout = (g) => g, onEvent, now = Da
         lastEdit: { source: 'history', revision: lastEdit.revision + 1 },
         selection: pruneSelection(h.present, selection),
       })
-      emit('history', 'redo')
     },
 
     canUndo: () => canUndo(get().history),
@@ -187,17 +169,13 @@ export function createGraphStore({ initial, layout = (g) => g, onEvent, now = Da
     deleteSelection: () => {
       const { selection, commit: apply } = get()
       if (selection.nodeIds.length === 0 && selection.edgeIds.length === 0) return
-      apply(
-        (g) => {
-          let out = g
-          const edges = new Set(out.edges.map((e) => e.id))
-          for (const id of selection.edgeIds) if (edges.has(id)) out = removeEdge(out, id)
-          for (const id of selection.nodeIds) out = removeNode(out, id)
-          return out
-        },
-        'canvas',
-        { action: 'delete-selection' },
-      )
+      apply((g) => {
+        let out = g
+        const edges = new Set(out.edges.map((e) => e.id))
+        for (const id of selection.edgeIds) if (edges.has(id)) out = removeEdge(out, id)
+        for (const id of selection.nodeIds) out = removeNode(out, id)
+        return out
+      }, 'canvas')
       set({ selection: { nodeIds: [], edgeIds: [] } })
     },
 
@@ -218,9 +196,7 @@ export function createGraphStore({ initial, layout = (g) => g, onEvent, now = Da
         picking: null,
         run: null,
       })
-      emit('storage', 'load')
     },
-    report: (source, action, detail) => emit(source, action, detail),
   }))
 }
 

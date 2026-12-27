@@ -28,7 +28,7 @@ export function CanvasToolbar({ onFit }: { onFit: () => void }) {
       <button
         type="button"
         onClick={() => {
-          api.getState().commit(relayout, 'toolbar', { action: 'relayout' })
+          api.getState().commit(relayout, 'toolbar')
           requestAnimationFrame(onFit)
         }}
       >

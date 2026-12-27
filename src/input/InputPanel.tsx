@@ -23,11 +23,7 @@ function GraphFlags() {
         <input
           type="checkbox"
           checked={directed}
-          onChange={(e) =>
-            api
-              .getState()
-              .commit((g) => setDirected(g, e.target.checked), 'toolbar', { action: 'toggle-directed' })
-          }
+          onChange={(e) => api.getState().commit((g) => setDirected(g, e.target.checked), 'toolbar')}
         />
         Có hướng
       </label>
@@ -35,11 +31,7 @@ function GraphFlags() {
         <input
           type="checkbox"
           checked={weighted}
-          onChange={(e) =>
-            api
-              .getState()
-              .commit((g) => setWeighted(g, e.target.checked), 'toolbar', { action: 'toggle-weighted' })
-          }
+          onChange={(e) => api.getState().commit((g) => setWeighted(g, e.target.checked), 'toolbar')}
         />
         Có trọng số
       </label>
@@ -79,7 +71,6 @@ export function DrawHelp() {
 
 export function InputPanel({ panels }: { panels: Record<InputMethod, ReactNode> }) {
   const [method, setMethod] = useState<InputMethod>('draw')
-  const api = useGraphStoreApi()
 
   return (
     <section className="panel panel--input" aria-labelledby="input-heading">
@@ -94,10 +85,7 @@ export function InputPanel({ panels }: { panels: Record<InputMethod, ReactNode> 
             role="tab"
             aria-selected={m.id === method}
             aria-controls="input-tabpanel"
-            onClick={() => {
-              setMethod(m.id)
-              api.getState().report('toolbar', 'open-method', m.id)
-            }}
+            onClick={() => setMethod(m.id)}
           >
             {m.name}
           </button>

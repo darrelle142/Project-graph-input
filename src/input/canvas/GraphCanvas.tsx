@@ -164,9 +164,7 @@ export function GraphCanvas() {
 
   const createEdge = (from: NodeId, to: NodeId) => {
     const id = nextEdgeId(graph)
-    const ok = api
-      .getState()
-      .commit((g) => addEdge(g, from, to, g.weighted ? { weight: 1 } : {}), 'canvas', { action: 'add-edge' })
+    const ok = api.getState().commit((g) => addEdge(g, from, to, g.weighted ? { weight: 1 } : {}), 'canvas')
     // Đồ thị có trọng số: mở ngay ô nhập trọng số cho cạnh vừa nối.
     if (ok && graph.weighted) setEditing({ kind: 'edge', id, value: '1' })
   }
@@ -228,7 +226,7 @@ export function GraphCanvas() {
     if (!d) return
     if (d.kind === 'move') {
       if (d.moved) {
-        api.getState().commit((g) => moveNode(g, d.id, r1(d.x), r1(d.y)), 'canvas', { action: 'move-node' })
+        api.getState().commit((g) => moveNode(g, d.id, r1(d.x), r1(d.y)), 'canvas')
       } else toggleSelect('nodeIds', d.id, e.shiftKey || e.ctrlKey || e.metaKey)
     } else if (d.kind === 'edge') {
       const target = hitNode(toWorld(e))
@@ -259,7 +257,7 @@ export function GraphCanvas() {
     // cho svg chứ không cho đỉnh. Phải tự kiểm tra xem có bấm trúng đỉnh không.
     const hit = hitNode(p)
     if (hit) return editNode(hit.id)
-    api.getState().commit((g) => addNode(g, { x: r1(p.x), y: r1(p.y) }), 'canvas', { action: 'add-node' })
+    api.getState().commit((g) => addNode(g, { x: r1(p.x), y: r1(p.y) }), 'canvas')
   }
 
   const saveEditing = () => {
@@ -270,15 +268,13 @@ export function GraphCanvas() {
         const label = value.trim()
         const problem = labelProblem(label)
         if (problem) return setEditing({ ...editing, error: problem })
-        api.getState().commit((g) => updateNode(g, id, { label }), 'canvas', { action: 'rename-node' })
+        api.getState().commit((g) => updateNode(g, id, { label }), 'canvas')
       } else {
         const weight = Number(value.replace(',', '.'))
         if (value.trim() === '' || !Number.isFinite(weight)) {
           return setEditing({ ...editing, error: 'Trọng số phải là số' })
         }
-        api.getState().commit((g) => setWeighted(updateEdge(g, id as EdgeId, { weight }), true), 'canvas', {
-          action: 'edit-weight',
-        })
+        api.getState().commit((g) => setWeighted(updateEdge(g, id as EdgeId, { weight }), true), 'canvas')
       }
       setEditing(null)
     } catch (err) {

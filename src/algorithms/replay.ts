@@ -1,4 +1,4 @@
-// Dựng lại trạng thái thuật toán tại bước thứ k chỉ từ trace. Chặng 4 dùng hàm này để tua tới/lui;
+// Dựng lại trạng thái thuật toán tại bước thứ k chỉ từ trace. Chặng 7 dùng hàm này để tua tới/lui;
 // test dùng để kiểm tra "phát lại hết trace thì ra đúng kết quả cuối cùng".
 import type { EdgeId, NodeId } from '../core/types.ts'
 import type { TraceEvent } from './trace.ts'

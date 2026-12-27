@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { canonicalize, diffGraphs, sameGraph } from '../canonical.ts'
+import { canonicalize, sameGraph } from '../canonical.ts'
 import { parseAdjacencyList } from './adjacencyList.ts'
 import { parseCompetitive } from './competitive.ts'
 import { parseDot, serializeDot } from './dot.ts'
 import { parseEdgeList } from './edgeList.ts'
 import { parseJson } from './json.ts'
 import { parseMatrix, serializeMatrix } from './matrix.ts'
-import { detectFormat, parseAuto } from './registry.ts'
-import { formatNumber, hasErrors, readLines, type ParseIssue } from './shared.ts'
+import { detectFormat } from './registry.ts'
+import { formatNumber, readLines, type ParseIssue } from './shared.ts'
 
 const edges = (text: string, parse = parseEdgeList) => canonicalize(parse(text).graph).edges
 const pos = (i: ParseIssue) => [i.severity, i.line, i.column]
@@ -307,28 +307,11 @@ describe('detectFormat', () => {
     ['A B\nB C', 'edge-list'],
     ['', 'edge-list'],
   ])('%j → %s', (text, format) => expect(detectFormat(text)).toBe(format))
-
-  it('parseAuto trả kèm định dạng đã đoán', () => {
-    const r = parseAuto('3 2\n1 2\n2 3')
-    expect(r.format).toBe('competitive')
-    expect(hasErrors(r)).toBe(false)
-  })
 })
 
 describe('canonical', () => {
   it('sameGraph bỏ qua id, thứ tự và chiều cạnh vô hướng', () => {
     expect(sameGraph(parseEdgeList('A B 1\nB C 2').graph, parseEdgeList('C B 2\nB A 1').graph)).toBe(true)
     expect(sameGraph(parseEdgeList('A B').graph, parseEdgeList('A -> B').graph)).toBe(false)
-  })
-
-  it('diffGraphs chỉ ra phần thiếu và thừa', () => {
-    const expected = parseEdgeList('A B 1\nB C 2\nC D 3').graph
-    const actual = parseEdgeList('A B 1\nB C 5\nC E 3\nC D 3').graph
-    expect(diffGraphs(expected, actual)).toEqual({
-      missingNodes: [],
-      extraNodes: ['E'],
-      missingEdges: ['B--C w=2'],
-      extraEdges: ['B--C w=5', 'C--E w=3'],
-    })
   })
 })

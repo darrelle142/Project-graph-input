@@ -46,7 +46,6 @@ export function ShareButton() {
     } catch {
       setState({ kind: 'manual', url })
     }
-    api.getState().report('toolbar', 'share-link')
   }
 
   return (

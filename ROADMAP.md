@@ -196,6 +196,7 @@ Cache hai tầng: (1) bộ nhớ trình duyệt, (2) bảng `results` trên serv
 - [x] Server phục vụ luôn bản build của frontend: `npm run build && npm start` là có cả app ở một địa chỉ.
 - [x] Test cho từng API (chạy chung `npm test`).
 - [x] Bỏ menu "Nhật ký" và `src/study/` (chỉ phục vụ nghiên cứu người dùng).
+- [x] Dọn tiếp sau chặng 6: gỡ phần ghi sự kiện còn sót trong store (`report`, `onEvent`), hàm `diffGraphs` để chấm bài, `parseAuto` và `reverseEdge` không nơi nào dùng.
 
 > Kết quả: 342 test (9 test API chạy server thật trên cổng ngẫu nhiên, 6 test cho cache và chế độ không có server). Thử trên Chromium: lần chạy đầu "Server vừa chạy, đã lưu cache · 22 ms", lần hai "Lấy từ cache trình duyệt · 1 ms"; link `?id=...` mở lại đúng đồ thị.
 

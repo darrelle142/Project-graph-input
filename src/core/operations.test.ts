@@ -12,7 +12,6 @@ import {
   nextLabel,
   removeEdge,
   removeNode,
-  reverseEdge,
   setDirected,
   setWeighted,
   updateEdge,
@@ -112,10 +111,9 @@ describe('thao tác cạnh', () => {
     expect(findEdge(g, 'e3')).toEqual({ id: 'e3', from: 'n3', to: 'n1', weight: 2, capacity: 7 })
   })
 
-  it('sửa, đảo chiều và xóa cạnh', () => {
+  it('sửa và xóa cạnh', () => {
     let g = updateEdge(triangle(), 'e1', { weight: 9 })
-    g = reverseEdge(g, 'e1')
-    expect(findEdge(g, 'e1')).toEqual({ id: 'e1', from: 'n2', to: 'n1', weight: 9 })
+    expect(findEdge(g, 'e1')).toEqual({ id: 'e1', from: 'n1', to: 'n2', weight: 9 })
     g = removeEdge(g, 'e1')
     expect(findEdge(g, 'e1')).toBeUndefined()
     expect(addEdge(g, 'n1', 'n2').edges.at(-1)?.id).toBe('e4')
@@ -126,7 +124,6 @@ describe('thao tác cạnh', () => {
     expect(() => addEdge(g, 'n1', 'zz')).toThrow('Không có đỉnh')
     expect(() => addEdge(g, 'n1', 'n2', { id: 'e1' })).toThrow('đã tồn tại')
     expect(() => updateEdge(g, 'zz', { weight: 1 })).toThrow('Không có cạnh')
-    expect(() => reverseEdge(g, 'zz')).toThrow(GraphError)
     expect(() => removeEdge(g, 'zz')).toThrow(GraphError)
   })
 })
