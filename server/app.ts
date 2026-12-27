@@ -8,10 +8,12 @@ import { DatabaseSync } from 'node:sqlite'
 import { ALGORITHMS, executeAlgorithm, resolveParams, type ParamValues } from '../src/algorithms/registry.ts'
 import { TraceLimitError } from '../src/algorithms/trace.ts'
 import { runKeySource, sha256, toWire } from '../src/api/wire.ts'
-import { parseJson, serializeJson } from '../src/core/formats/json.ts'
-import type { Graph } from '../src/core/types.ts'
+import { serializeJson } from '../src/core/formats/json.ts'
+import { createAccounts } from './accounts.ts'
+import { HttpError, isObj, readBody, readGraph, type ApiResponse } from './http.ts'
 
-export const MAX_BODY = 2 * 1024 * 1024
+export { MAX_BODY } from './http.ts'
+
 /** Kết quả lớn hơn mức này vẫn trả về nhưng không lưu cache, để file CSDL không phình to. */
 const MAX_CACHED = 5 * 1024 * 1024
 
@@ -32,43 +34,6 @@ export function openDb(path = ':memory:') {
     );
   `)
   return db
-}
-
-class HttpError extends Error {
-  status: number
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
-
-const isObj = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v)
-
-async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
-  const chunks: Buffer[] = []
-  let size = 0
-  for await (const chunk of req as AsyncIterable<Buffer>) {
-    size += chunk.length
-    if (size > MAX_BODY) throw new HttpError(413, 'Dữ liệu gửi lên quá lớn (tối đa 2 MB)')
-    chunks.push(chunk)
-  }
-  let data: unknown
-  try {
-    data = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-  } catch {
-    throw new HttpError(400, 'Dữ liệu gửi lên không phải JSON hợp lệ')
-  }
-  if (!isObj(data)) throw new HttpError(400, 'Dữ liệu gửi lên phải là một object')
-  return data
-}
-
-/** Mọi đồ thị từ ngoài vào đều đi qua parser JSON của app, giống khi import file. */
-function readGraph(raw: unknown): Graph {
-  const parsed = parseJson(JSON.stringify(raw ?? null))
-  const error = parsed.issues.find((i) => i.severity === 'error')
-  if (error) throw new HttpError(400, `Đồ thị không hợp lệ: ${error.message}`)
-  return parsed.graph
 }
 
 function readParams(raw: unknown): ParamValues {
@@ -92,8 +57,14 @@ const TYPES: Record<string, string> = {
   '.ico': 'image/x-icon',
 }
 
-function send(res: ServerResponse, status: number, body: string, type = 'application/json; charset=utf-8') {
-  res.writeHead(status, { 'Content-Type': type })
+function send(
+  res: ServerResponse,
+  status: number,
+  body: string,
+  type = 'application/json; charset=utf-8',
+  headers: Record<string, string> = {},
+) {
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', ...headers })
   res.end(body)
 }
 
@@ -111,7 +82,12 @@ export function createApp(db: DatabaseSync, opts: { distDir?: string } = {}) {
     (SELECT count(*) FROM results) AS cachedResults,
     (SELECT coalesce(sum(hits), 0) FROM results) AS cacheHits`)
 
-  async function api(req: IncomingMessage, path: string): Promise<[number, string]> {
+  const accounts = createAccounts(db)
+
+  async function api(req: IncomingMessage, path: string): Promise<ApiResponse> {
+    const fromAccounts = await accounts(req, path)
+    if (fromAccounts) return fromAccounts
+
     if (req.method === 'GET' && path === '/api/health') {
       return [200, JSON.stringify({ ok: true, ...counts.get() })]
     }
@@ -180,8 +156,8 @@ export function createApp(db: DatabaseSync, opts: { distDir?: string } = {}) {
     try {
       const { pathname } = new URL(req.url ?? '/', 'http://localhost')
       if (pathname.startsWith('/api/')) {
-        const [status, body] = await api(req, pathname)
-        return send(res, status, body)
+        const [status, body, headers] = await api(req, pathname)
+        return send(res, status, body, undefined, headers)
       }
       if (req.method === 'GET' && (await serveStatic(pathname, res))) return
       send(res, 404, 'Không tìm thấy', 'text/plain; charset=utf-8')
