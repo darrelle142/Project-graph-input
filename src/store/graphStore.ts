@@ -90,6 +90,8 @@ export interface GraphStoreState {
   setParam: (key: string, value: string | undefined) => void
   setPicking: (key: 'source' | 'target' | null) => void
   setRun: (run: AlgorithmRunState | null) => void
+  /** Mở một đồ thị khác hẳn (chuyển trang): xóa lịch sử hoàn tác để Ctrl+Z không kéo đồ thị trang cũ sang. */
+  load: (graph: Graph) => void
   /** Ghi một sự kiện không làm đổi đồ thị, ví dụ lỗi cú pháp khi gõ. */
   report: (source: InputSource, action: string, detail?: string) => void
 }
@@ -207,6 +209,17 @@ export function createGraphStore({ initial, layout = (g) => g, onEvent, now = Da
     },
     setPicking: (picking) => set({ picking }),
     setRun: (run) => set({ run }),
+    load: (graph) => {
+      last = { source: 'storage', time: -Infinity }
+      set({
+        history: createHistory(layout(graph)),
+        lastEdit: { source: 'storage', revision: get().lastEdit.revision + 1 },
+        selection: { nodeIds: [], edgeIds: [] },
+        picking: null,
+        run: null,
+      })
+      emit('storage', 'load')
+    },
     report: (source, action, detail) => emit(source, action, detail),
   }))
 }

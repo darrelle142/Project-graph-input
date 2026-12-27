@@ -33,6 +33,14 @@ button {
   height: 100dvh;
 }
 
+/* Đã đăng nhập: thêm cột trang bên trái */
+.app--pages {
+  grid-template-columns: var(--panel-pages) var(--panel-left) 1fr var(--panel-right);
+  grid-template-areas:
+    'top top top top'
+    'pages input canvas algo';
+}
+
 /* Thanh trên */
 .topbar {
   grid-area: top;
@@ -190,11 +198,24 @@ button {
   color: var(--graphite-soft);
 }
 
+@media (max-width: 1280px) {
+  .app--pages {
+    --panel-left: 300px;
+    --panel-right: 290px;
+  }
+}
+
 @media (max-width: 900px) {
-  .app {
+  .app,
+  .app--pages {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 55dvh auto auto;
     grid-template-areas: 'top' 'canvas' 'input' 'algo';
+  }
+
+  .app--pages {
+    grid-template-rows: auto auto 55dvh auto auto;
+    grid-template-areas: 'top' 'pages' 'canvas' 'input' 'algo';
     height: auto;
   }
 

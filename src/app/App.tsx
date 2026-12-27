@@ -12,7 +12,10 @@ import { useGraph } from '../store/hooks.ts'
 import { decodeGraph, graphParamFromHash, saveGraph } from '../store/persistence.ts'
 import { checkServer, loadGraphFromServer } from '../api/client.ts'
 import { createAppStore } from './services.ts'
+import { useStore } from 'zustand'
+import { AccountButton, PagesSidebar, PageTitle } from './AccountUi.tsx'
 import { BrandMark, ServerBadge, ShareButton, ThemeButton, Toaster } from './TopbarMenus.tsx'
+import { createWorkspace } from './workspace.ts'
 import { showToast } from './toast.ts'
 import { useShortcuts } from './useShortcuts.ts'
 import { useTheme } from './useTheme.ts'
@@ -40,6 +43,9 @@ function GraphStatus() {
 
 export default function App() {
   const [store] = useState(createAppStore)
+  const [workspace] = useState(() => createWorkspace(store))
+  // Có đăng nhập thì bố cục thêm cột trang bên trái.
+  const hasPages = useStore(workspace.store, (s) => Boolean(s.user))
   const { theme, toggleTheme } = useTheme()
   useShortcuts(store)
 
@@ -64,8 +70,12 @@ export default function App() {
     const load = id ? loadGraphFromServer(id).catch(() => null) : checkServer().then(() => null)
     void load.then(async (fromServer) => {
       const g = fromServer ?? (param ? await decodeGraph(param) : null)
+      if (id || param) history.replaceState(null, '', location.pathname)
+      await workspace.start()
       if (g) {
-        store.getState().commit(g, 'storage', { keepPositions: false, action: 'open-shared-link' })
+        // Đã đăng nhập: đồ thị nhận được thành một trang mới, không đè lên trang đang có.
+        if (workspace.store.getState().user) await workspace.adopt(g, 'Từ liên kết chia sẻ')
+        else store.getState().commit(g, 'storage', { keepPositions: false, action: 'open-shared-link' })
         showToast('Đã mở đồ thị từ liên kết chia sẻ')
       } else if (id || param) {
         showToast(
@@ -73,26 +83,30 @@ export default function App() {
           'error',
         )
       }
-      if (id || param) history.replaceState(null, '', location.pathname)
     })
-  }, [store])
+    window.addEventListener('pagehide', workspace.flush)
+    return () => window.removeEventListener('pagehide', workspace.flush)
+  }, [store, workspace])
 
   return (
     <GraphStoreProvider store={store}>
-      <div className="app">
+      <div className={hasPages ? 'app app--pages' : 'app'}>
         <header className="topbar">
           <h1 className="brand">
             <BrandMark />
             Graph Input Lab
           </h1>
+          <PageTitle ws={workspace} />
           <GraphStatus />
           <div className="topbar-actions">
             <ServerBadge />
             <ShareButton />
+            <AccountButton ws={workspace} />
             <ThemeButton theme={theme} onToggle={toggleTheme} />
           </div>
         </header>
 
+        {hasPages && <PagesSidebar ws={workspace} />}
         <InputPanel panels={PANELS} />
 
         <main className="canvas" aria-label="Canvas đồ thị">

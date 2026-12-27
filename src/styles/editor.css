@@ -802,3 +802,285 @@ th:hover .row-remove,
   color: var(--graphite);
   pointer-events: none;
 }
+
+/* Các trang (chặng 6) */
+.pages {
+  grid-area: pages;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 1.125rem 0.75rem;
+  background: var(--paper);
+  border-right: 1px solid var(--grid);
+}
+
+.pages-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0.25rem 0.75rem;
+}
+
+.pages-head h2 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.pages-head .topbar-button {
+  padding: 0.25rem 0.5rem;
+  font-size: var(--fs-xs);
+}
+
+.pages-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.pages-list li {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+}
+
+.pages-list li:hover {
+  background: color-mix(in srgb, var(--graphite) 6%, transparent);
+}
+
+.pages-list li.is-current {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--grid);
+}
+
+.page-link {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.5rem;
+  background: none;
+  border: 0;
+  color: var(--graphite-soft);
+  font-size: var(--fs-sm);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.is-current .page-link {
+  color: var(--graphite);
+  font-weight: 600;
+}
+
+.page-delete {
+  padding: 0.25rem 0.45rem;
+  background: none;
+  border: 0;
+  color: var(--graphite-soft);
+  font-size: var(--fs-xs);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pages-list li:hover .page-delete,
+.page-delete:focus-visible {
+  opacity: 1;
+}
+
+.page-delete:hover {
+  color: var(--hl-pink);
+}
+
+/* Tên trang trên thanh trên: trông như chữ thường, bấm vào là sửa được */
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding-left: 1rem;
+  border-left: 1px solid var(--grid);
+}
+
+.page-title input {
+  width: 14rem;
+  min-width: 0;
+  padding: 0.25rem 0.4rem;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--graphite);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.page-title input:hover {
+  border-color: var(--grid);
+}
+
+.page-title input:focus {
+  border-color: var(--ink);
+  outline: none;
+  background: var(--surface);
+}
+
+.save-state {
+  color: var(--graphite-soft);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.save-state--error {
+  color: var(--hl-pink);
+}
+
+/* Tài khoản */
+.account {
+  position: relative;
+}
+
+.account-button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.5rem 0.2rem 0.2rem;
+  border: 1px solid var(--grid);
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  list-style: none;
+  cursor: pointer;
+}
+
+.account-button::-webkit-details-marker {
+  display: none;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  width: 15rem;
+  padding: 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
+}
+
+.account-menu .hint {
+  margin: 0 0 0.75rem;
+}
+
+/* Hộp thoại đăng nhập */
+.dialog {
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
+  color: var(--graphite);
+}
+
+.dialog::backdrop {
+  background: rgb(15 20 30 / 0.45);
+}
+
+.dialog-body {
+  display: grid;
+  padding: 1.5rem;
+}
+
+.dialog-body h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.dialog-body > .hint {
+  margin: 0.25rem 0 1.25rem;
+}
+
+.dialog-body input {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--graphite);
+  font: inherit;
+}
+
+.dialog-body .primary {
+  margin-top: 0.5rem;
+}
+
+.dialog-body .field-error {
+  margin: 0 0 0.5rem;
+}
+
+.dialog-switch {
+  margin: 1rem 0 0;
+  color: var(--graphite-soft);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.link-button {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dialog-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .pages {
+    border-right: 0;
+    border-bottom: 1px solid var(--grid);
+  }
+
+  .pages-list {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .page-delete {
+    opacity: 1;
+  }
+
+  .page-title input {
+    width: 9rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .account-name,
+  .save-state {
+    display: none;
+  }
+}

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { executeAlgorithm } from '../algorithms/registry.ts'
 import { parseEdgeList } from '../core/formats/edgeList.ts'
 import { moveNode } from '../core/operations.ts'
-import { ApiError, resetApiState, runWithCache, serverStatus } from './client.ts'
+import { ApiError, createPage, resetApiState, runWithCache, serverStatus, updatePage } from './client.ts'
 import { fromWire, runKey, toWire } from './wire.ts'
 
 const graph = parseEdgeList('A B 4\nA C 1\nC B 2\nB D 5').graph
@@ -67,5 +67,22 @@ describe('wire', () => {
     expect(await runKey(graph, 'dijkstra', { ...params, target: graph.nodes[3].id })).not.toBe(key)
     const heavier = { ...graph, edges: graph.edges.map((e, i) => (i === 0 ? { ...e, weight: 40 } : e)) }
     expect(await runKey(heavier, 'dijkstra', params)).not.toBe(key)
+  })
+})
+
+describe('API trang', () => {
+  it('body gửi lên luôn là JSON hợp lệ, kể cả khi không có tên trang', async () => {
+    const page = { id: 'p1', title: 'Trang 1', createdAt: 0, updatedAt: 0 }
+    const fetch = vi.fn().mockImplementation(async () => json(JSON.stringify({ page })))
+    vi.stubGlobal('fetch', fetch)
+    await createPage(graph)
+    await createPage(graph, 'Đề thi')
+    await updatePage('p1', { title: 'Bài 1' })
+    await updatePage('p1', { graph })
+    const bodies = fetch.mock.calls.map((c) => JSON.parse(c[1].body as string))
+    expect(bodies[0]).not.toHaveProperty('title')
+    expect(bodies[1].title).toBe('Đề thi')
+    expect(bodies[2]).toEqual({ title: 'Bài 1' })
+    expect(bodies[3].graph.nodes).toHaveLength(4)
   })
 })

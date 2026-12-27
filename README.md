@@ -1,6 +1,6 @@
 # Graph Input Lab
 
-Web app để nhập đồ thị theo nhiều cách (vẽ tay, văn bản, ma trận kề, danh sách kề, import file, sinh mẫu), rồi chạy 3 thuật toán: Dijkstra, luồng cực đại, Tarjan. Backend lưu đồ thị để chia sẻ bằng link ngắn và lưu cache kết quả thuật toán.
+Web app để nhập đồ thị theo nhiều cách (vẽ tay, văn bản, ma trận kề, danh sách kề, import file, sinh mẫu), rồi chạy 3 thuật toán: Dijkstra, luồng cực đại, Tarjan. Backend lưu đồ thị để chia sẻ bằng link ngắn, lưu cache kết quả thuật toán, và cho người dùng đăng nhập để lưu nhiều đồ thị thành các trang (tự lưu khi sửa).
 
 Lộ trình chi tiết: [ROADMAP.md](ROADMAP.md)
 
@@ -30,8 +30,8 @@ Không chạy backend thì app vẫn dùng được: thuật toán chạy trong 
 | Phần | Thư mục | Làm gì |
 |---|---|---|
 | Frontend | `src/` | React 19 + TypeScript + Vite, 6 cách nhập, cột thuật toán |
-| Backend | `server/` | `node:http`, 4 API, phục vụ luôn bản build trong `dist/` |
-| Cơ sở dữ liệu | `server/data/app.db` | SQLite: bảng `graphs` (đồ thị đã lưu), `results` (cache kết quả) |
+| Backend | `server/` | `node:http`: API thuật toán, link chia sẻ, tài khoản và trang; phục vụ luôn bản build trong `dist/` |
+| Cơ sở dữ liệu | `server/data/app.db` | SQLite: `graphs` (link chia sẻ), `results` (cache kết quả), `users`, `sessions`, `pages` |
 | Dùng chung | `src/algorithms/`, `src/core/`, `src/api/wire.ts` | Thuật toán, parser, khóa cache: backend import thẳng từ frontend |
 
 | API | Làm gì |
@@ -40,6 +40,8 @@ Không chạy backend thì app vẫn dùng được: thuật toán chạy trong 
 | `POST /api/run` | `{ graph, algorithm, params }` → `{ cached, execution }` |
 | `POST /api/graphs` | `{ graph }` → `{ id }` |
 | `GET /api/graphs/:id` | → `{ graph }` |
+| `POST /api/auth/register`, `/login`, `/logout`, `GET /api/auth/me` | Tài khoản, cookie phiên `HttpOnly` |
+| `GET`, `POST /api/pages`; `GET`, `PUT`, `DELETE /api/pages/:id` | Các trang của người đang đăng nhập |
 
 Cache hai tầng khi bấm "Chạy": (1) bộ nhớ trình duyệt, (2) bảng `results` trên server, (3) chưa có thì chạy rồi lưu vào cả hai. Khóa cache là SHA-256 của đồ thị (bỏ tọa độ đỉnh), thuật toán và tham số.
 
