@@ -252,12 +252,12 @@ Cố tình chưa làm: đăng nhập bằng Google, xác thực email, quên m�
 
 ### Trình phát dùng chung
 
-- [ ] Thanh timeline: play/pause, bước tới, bước lùi, kéo để tua, chỉnh tốc độ 0.25×–4×.
-- [ ] Panel mã giả: dòng đang chạy được tô sáng, đồng bộ với sự kiện `line`.
-- [ ] Panel "đang xảy ra gì": một câu tiếng Việt cho mỗi bước, ví dụ "Cạnh B→E giảm khoảng cách của E từ 9 xuống 6".
-- [ ] Panel cấu trúc dữ liệu: hàng đợi ưu tiên, ngăn xếp, đồ thị dư (residual), tùy thuật toán.
-- [ ] Phím tắt: `Space` phát/dừng, `←` `→` lùi/tới một bước.
-- [ ] Tôn trọng `prefers-reduced-motion`: khi bật thì chuyển cảnh tức thì, không có hạt chuyển động.
+- [x] Thanh timeline: play/pause, bước tới, bước lùi, kéo để tua, chỉnh tốc độ 0.25×–4×.
+- [x] Panel mã giả: dòng đang chạy được tô sáng, đồng bộ với sự kiện `line`.
+- [x] Panel "đang xảy ra gì": một câu tiếng Việt cho mỗi bước, ví dụ "Cạnh B→E giảm khoảng cách của E từ 9 xuống 6".
+- [x] Panel cấu trúc dữ liệu: hàng đợi ưu tiên, ngăn xếp, đồ thị dư (residual), tùy thuật toán.
+- [x] Phím tắt: `Space` phát/dừng, `←` `→` lùi/tới một bước.
+- [x] Tôn trọng `prefers-reduced-motion`: khi bật thì chuyển cảnh tức thì, không có hạt chuyển động.
 
 ### Hiển thị riêng cho từng thuật toán
 
@@ -280,6 +280,17 @@ Cố tình chưa làm: đăng nhập bằng Google, xác thực email, quên m�
 - Khi tìm thấy một SCC, các đỉnh của nó được bao bởi một vùng màu mềm (convex hull).
 - Kết thúc: nút "Nén đồ thị" làm mỗi SCC co lại thành một đỉnh lớn, cho ra đồ thị nén dạng DAG.
 - Chế độ vô hướng: cầu nhấp nháy rồi đứt đôi, khớp hiện viền đứt đoạn.
+
+### Đã làm và chưa làm
+
+- [x] Trình phát nằm ở `src/player/`: `steps.ts` chia trace thành bước (mỗi bước kết thúc ở một lời giải thích, kèm các sự kiện là hệ quả trực tiếp), `PlayerBar` dưới canvas, `PlayerPanel` ở cột phải. Cách tô canvas tính trong `src/viz/overlay.ts`, là hàm thuần nên test được.
+- [x] Dijkstra: đỉnh chốt đổi màu theo dải nhiệt, khoảng cách dưới đỉnh lật khi đổi, chấm sáng chạy dọc cạnh đang xét, cây đường đi tô cam, cuối cùng đường tới đích sáng lên và các cạnh khác mờ đi; biểu đồ cột khoảng cách ở cột phải.
+- [x] Luồng cực đại: ống dày theo khả năng, nước theo luồng, nhãn `luồng/khả năng`, ống đầy màu cam, hạt chạy dọc đường tăng luồng, cuối cùng tô vùng S/T và cạnh lát cắt đứt nét kèm chú thích.
+- [x] Tarjan: `index/low` dưới đỉnh, cột ngăn xếp có hiệu ứng trượt, vùng bao (bao lồi) cho thành phần từ 2 đỉnh, cầu nhấp nháy đứt nét, khớp viền đứt.
+- [x] Kéo đỉnh khi đang phát không làm đóng trình phát; sửa cấu trúc đồ thị, chạy lại hoặc đổi thuật toán thì đóng.
+- [ ] Chưa làm: vòng sóng lan từ nguồn, mũi tên cong chỉ cạnh làm `low` giảm, nút "Nén đồ thị", nút xem đồ thị dư với cạnh ngược.
+
+> Kết quả: 365 test (9 test chia bước, lớp phủ và trạng thái trình phát; 2 test giao diện trình phát). Độ phủ tính thêm `src/player/` và `src/viz/`: 99,79% số dòng. Thử trên Chromium cả ba thuật toán: tự phát, tua, phím mũi tên, bật giảm chuyển động thì không còn hạt chạy; không có lỗi trong console.
 
 ### Tính năng bổ sung (nếu còn thời gian)
 
