@@ -11,21 +11,15 @@ export function stepEnds(events: TraceEvent[]): number[] {
   const hit = cache.get(events)
   if (hit) return hit
   const ends = [0]
-  let i = 0
-  while (i < events.length) {
-    if (events[i].type !== 'note') {
-      i++
-      continue
-    }
-    let end = i + 1
-    for (let j = i + 1; j < events.length && FOLLOWERS.has(events[j].type); j++) {
-      // Dòng mã giả ở cuối thuộc về bước sau, nên chỉ kéo `end` tới sự kiện thật cuối cùng.
-      if (events[j].type !== 'line') end = j + 1
-    }
-    ends.push(end)
-    i = end
-  }
-  if (ends[ends.length - 1] !== events.length) ends.push(events.length)
+  let following = false
+  events.forEach((e, i) => {
+    if (e.type === 'note') {
+      ends.push(i + 1)
+      following = true
+    } else if (!FOLLOWERS.has(e.type)) following = false
+    // Dòng mã giả ở cuối thuộc về bước sau, nên chỉ kéo bước tới sự kiện thật cuối cùng.
+    else if (following && e.type !== 'line') ends[ends.length - 1] = i + 1
+  })
   cache.set(events, ends)
   return ends
 }
@@ -43,13 +37,12 @@ let memo: { events: TraceEvent[]; step: number; frame: Frame } | null = null
 export function frameAt(events: TraceEvent[], step: number): Frame {
   if (memo && memo.events === events && memo.step === step) return memo.frame
   const ends = stepEnds(events)
-  const k = Math.max(0, Math.min(step, ends.length - 1))
-  // shortcut: dựng lại từ đầu mỗi bước, O(số sự kiện). Trace tối đa 400 nghìn sự kiện vẫn dưới vài ms;
-  // nếu chậm thì lưu trạng thái mốc mỗi 1000 bước.
+  // shortcut: dựng lại từ đầu mỗi bước. Đo được khoảng 140 ms với 317 nghìn sự kiện (gần mức trần);
+  // nếu cần phát mượt đồ thị cỡ đó thì lưu trạng thái mốc mỗi 1000 bước.
   const frame = {
-    state: replay(events, ends[k]),
-    current: events.slice(k === 0 ? 0 : ends[k - 1], ends[k]),
-    last: k === ends.length - 1,
+    state: replay(events, ends[step]),
+    current: events.slice(ends[step - 1] ?? 0, ends[step]),
+    last: step === ends.length - 1,
   }
   memo = { events, step, frame }
   return frame

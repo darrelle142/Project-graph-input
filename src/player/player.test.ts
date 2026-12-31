@@ -4,7 +4,7 @@ import { dijkstra } from '../algorithms/dijkstra.ts'
 import { edmondsKarp } from '../algorithms/maxFlow.ts'
 import { executeAlgorithm } from '../algorithms/registry.ts'
 import { tarjanBridges, tarjanScc } from '../algorithms/tarjan.ts'
-import { runAlgorithm } from '../algorithms/trace.ts'
+import { runAlgorithm, type TraceEvent } from '../algorithms/trace.ts'
 import { parseEdgeList } from '../core/formats/edgeList.ts'
 import { addNode, moveNode } from '../core/operations.ts'
 import { createGraphStore } from '../store/graphStore.ts'
@@ -13,6 +13,7 @@ import { buildOverlay } from '../viz/overlay.ts'
 import { frameAt, stepEnds } from './steps.ts'
 
 const g = (text: string, directed = false) => ({ ...parseEdgeList(text).graph, directed })
+const lastFrame = (events: TraceEvent[]) => frameAt(events, stepEnds(events).length - 1)
 const idOf = (graph: ReturnType<typeof g>, label: string) => graph.nodes.find((n) => n.label === label)!.id
 
 describe('chia bước', () => {
@@ -41,11 +42,10 @@ describe('chia bước', () => {
     expect(f.current.at(-1)?.type).toBe('pq-push')
   })
 
-  it('bước cuối cho đúng kết quả; bước ngoài khoảng bị giới hạn', () => {
-    const f = frameAt(events, 9999)
+  it('bước cuối cho đúng kết quả', () => {
+    const f = lastFrame(events)
     expect(f.last).toBe(true)
     expect(f.state.dist).toEqual(result.dist)
-    expect(frameAt(events, -3).state.line).toBe(0)
     expect(frameAt(events, 0).current).toEqual([])
   })
 })
@@ -56,8 +56,8 @@ describe('lớp phủ canvas', () => {
     const { events, result } = runAlgorithm(
       dijkstra(graph, { source: idOf(graph, 'A'), target: idOf(graph, 'D') }),
     )
-    const f = frameAt(events, 9999)
-    const o = buildOverlay(graph, result, f.state, f.current, true)
+    const f = lastFrame(events)
+    const o = buildOverlay(graph, result, f)
     expect(o.nodes.get(idOf(graph, 'A'))).toMatchObject({ badge: '0', heat: 0 })
     expect(o.nodes.get(idOf(graph, 'D'))!.heat).toBe(1)
     const pathEdges = [...o.edges].filter(([, l]) => l.cls.includes('is-path')).map(([id]) => id)
@@ -70,7 +70,7 @@ describe('lớp phủ canvas', () => {
     const k = ends.findIndex((_, i) => frameAt(events, i).current.some((e) => e.type === 'relax'))
     const mid = frameAt(events, k)
     const relax = mid.current.find((e) => e.type === 'relax')!
-    const om = buildOverlay(graph, result, mid.state, mid.current, false)
+    const om = buildOverlay(graph, result, mid)
     expect(om.flows).toContainEqual({
       edge: relax.type === 'relax' && relax.edge,
       from: relax.type === 'relax' && relax.from,
@@ -83,8 +83,8 @@ describe('lớp phủ canvas', () => {
     const { events, result } = runAlgorithm(
       edmondsKarp(graph, { source: idOf(graph, 's'), target: idOf(graph, 't') }),
     )
-    const f = frameAt(events, 9999)
-    const o = buildOverlay(graph, result, f.state, f.current, true)
+    const f = lastFrame(events)
+    const o = buildOverlay(graph, result, f)
     const at = (from: string, to: string) =>
       o.edges.get(graph.edges.find((e) => e.from === idOf(graph, from) && e.to === idOf(graph, to))!.id)!
     expect(at('a', 't')).toMatchObject({ label: '2/2', pipe: { fill: 1 } })
@@ -97,7 +97,7 @@ describe('lớp phủ canvas', () => {
     const ends = stepEnds(events)
     const k = ends.findIndex((_, i) => frameAt(events, i).current.some((e) => e.type === 'augment'))
     const mid = frameAt(events, k)
-    const om = buildOverlay(graph, result, mid.state, mid.current, false)
+    const om = buildOverlay(graph, result, mid)
     expect(om.flows.length).toBeGreaterThan(0)
     expect(om.flows[0].from).toBe(idOf(graph, 's'))
   })
@@ -105,22 +105,20 @@ describe('lớp phủ canvas', () => {
   it('Tarjan: index/low dưới đỉnh, vùng bao cho thành phần nhiều đỉnh, cầu và khớp', () => {
     const graph = g('A B\nB C\nC A\nC D', true)
     const scc = runAlgorithm(tarjanScc(graph))
-    const f = frameAt(scc.events, 9999)
-    const o = buildOverlay(graph, scc.result, f.state, f.current, true)
+    const f = lastFrame(scc.events)
+    const o = buildOverlay(graph, scc.result, f)
     expect(o.hulls).toHaveLength(1)
     expect([...o.hulls[0].nodes].sort()).toEqual(
       [idOf(graph, 'A'), idOf(graph, 'B'), idOf(graph, 'C')].sort(),
     )
     expect(o.nodes.get(idOf(graph, 'A'))!.badge).toBe('0/0')
     const start = frameAt(scc.events, 1)
-    expect(
-      buildOverlay(graph, scc.result, start.state, start.current, false).nodes.get(idOf(graph, 'D'))!.cls,
-    ).toContain('is-unseen')
+    expect(buildOverlay(graph, scc.result, start).nodes.get(idOf(graph, 'D'))!.cls).toContain('is-unseen')
 
     const ug = g('A B\nB C\nC A\nC D')
     const br = runAlgorithm(tarjanBridges(ug))
-    const fb = frameAt(br.events, 9999)
-    const ob = buildOverlay(ug, br.result, fb.state, fb.current, true)
+    const fb = lastFrame(br.events)
+    const ob = buildOverlay(ug, br.result, fb)
     expect([...ob.edges].filter(([, l]) => l.cls.includes('is-bridge'))).toHaveLength(1)
     expect(ob.nodes.get(idOf(ug, 'C'))!.cls).toContain('is-articulation')
   })
@@ -162,7 +160,7 @@ describe('trình phát trong store', () => {
     expect(s().speed).toBe(2)
   })
 
-  it('kéo đỉnh giữ trình phát; sửa cấu trúc, chạy lại hoặc đổi thuật toán thì đóng', async () => {
+  it('kéo đỉnh giữ trình phát; sửa cấu trúc, đổi tham số hoặc đổi thuật toán thì đóng', async () => {
     const { store } = await setup()
     const s = () => store.getState()
     s().openPlayer()
@@ -171,6 +169,9 @@ describe('trình phát trong store', () => {
     s().commit((x) => addNode(x), 'canvas')
     expect(s().player).toBeNull()
     s().undo()
+    s().openPlayer()
+    s().setParam('source', s().run!.graph.nodes[1].id)
+    expect(s().player).toBeNull()
     s().openPlayer()
     s().setAlgorithm('tarjan')
     expect(s().player).toBeNull()

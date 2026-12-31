@@ -1,9 +1,9 @@
 // Cách tô canvas tại một bước của trình phát: lớp CSS, nhãn phụ trên đỉnh, ống nước, vùng bao.
 // Chỉ đọc trạng thái phát lại; không biết gì về React.
 import type { AlgorithmResult } from '../algorithms/registry.ts'
-import type { ReplayState } from '../algorithms/replay.ts'
-import { num, type TraceEvent } from '../algorithms/trace.ts'
+import { num } from '../algorithms/trace.ts'
 import type { EdgeId, Graph, NodeId } from '../core/types.ts'
+import type { Frame } from '../player/steps.ts'
 
 export interface NodeLook {
   cls: string[]
@@ -24,30 +24,33 @@ export interface EdgeLook {
 export interface Overlay {
   nodes: Map<NodeId, NodeLook>
   edges: Map<EdgeId, EdgeLook>
-  /** Vùng bao quanh mỗi thành phần liên thông mạnh có từ 2 đỉnh; `color` là số thứ tự màu. */
-  hulls: { nodes: NodeId[]; color: number }[]
+  /** Vùng bao quanh mỗi thành phần liên thông mạnh có từ 2 đỉnh. */
+  hulls: { nodes: NodeId[]; color: string }[]
   /** Cạnh có hạt chạy dọc, kèm đỉnh xuất phát để hạt chạy đúng chiều. */
   flows: { edge: EdgeId; from: NodeId }[]
 }
 
-export const HULL_COLORS = 6
+const HULL_COLORS = [
+  'var(--hl-mint)',
+  'var(--ink)',
+  'var(--hl-pink)',
+  'var(--heat-hot)',
+  '#8a5cd1',
+  'var(--hl-yellow)',
+]
 const EPS = 1e-9
 
 export function buildOverlay(
   graph: Graph,
   result: AlgorithmResult,
-  state: ReplayState,
-  current: TraceEvent[],
-  last: boolean,
+  { state, current, last }: Frame,
 ): Overlay {
   const nodes = new Map<NodeId, NodeLook>(graph.nodes.map((n) => [n.id, { cls: [] }]))
   const edges = new Map<EdgeId, EdgeLook>(graph.edges.map((e) => [e.id, { cls: [] }]))
   const out: Overlay = { nodes, edges, hulls: [], flows: [] }
   const byId = new Map(graph.edges.map((e) => [e.id, e]))
-  const node = (id: NodeId) => nodes.get(id)
-  const edge = (id: EdgeId) => edges.get(id)
-  const markNode = (id: NodeId, cls: string) => node(id)?.cls.push(cls)
-  const markEdge = (id: EdgeId, cls: string) => edge(id)?.cls.push(cls)
+  const markNode = (id: NodeId, cls: string) => nodes.get(id)?.cls.push(cls)
+  const markEdge = (id: EdgeId, cls: string) => edges.get(id)?.cls.push(cls)
 
   // Những gì vừa xảy ra trong bước này.
   for (const e of current) {
@@ -76,32 +79,30 @@ export function buildOverlay(
       look.badge = d === undefined ? '∞' : num(d)
       if (settled.has(id)) {
         look.cls.push('is-settled')
-        look.heat = Math.min(1, d / far)
+        look.heat = d / far
       } else if (queued.has(id)) look.cls.push('in-queue')
     }
     const tree = new Set(Object.values(state.prevEdge))
     for (const id of tree) markEdge(id, 'is-tree')
     if (last) {
-      const path = new Set(result.path?.edges ?? [])
-      for (const [id, look] of edges) {
-        if (path.has(id)) look.cls.push('is-path')
-        else if (!tree.has(id) || path.size > 0) look.cls.push('is-dim')
-      }
-      if (result.path) {
-        result.path.edges.forEach((id, k) => out.flows.push({ edge: id, from: result.path!.nodes[k] }))
-      }
+      const path = result.path
+      const keep = path ? new Set(path.edges) : tree
+      for (const [id, look] of edges) if (!keep.has(id)) look.cls.push('is-dim')
+      path?.edges.forEach((id, k) => {
+        markEdge(id, 'is-path')
+        out.flows.push({ edge: id, from: path.nodes[k] })
+      })
     }
   }
 
   if (result.kind === 'max-flow') {
-    const caps = Object.values(result.capacity)
-    const widest = Math.max(EPS, ...caps)
+    const widest = Math.max(EPS, ...Object.values(result.capacity))
     for (const [id, look] of edges) {
       const cap = result.capacity[id]
       if (cap === undefined) continue
       const flow = state.flow[id] ?? 0
       look.label = `${num(flow)}/${num(cap)}`
-      look.pipe = { width: 5 + (11 * cap) / widest, fill: cap > 0 ? Math.min(1, flow / cap) : 0 }
+      look.pipe = { width: 5 + (11 * cap) / widest, fill: cap > 0 ? flow / cap : 0 }
       if (cap > 0 && flow >= cap - EPS) look.cls.push('is-full')
     }
     for (const id of state.visited) markNode(id, 'is-visited')
@@ -119,8 +120,7 @@ export function buildOverlay(
     }
     for (const id of state.stack) markNode(id, 'on-stack')
     state.components.forEach((comp, k) => {
-      if (comp.length > 1) out.hulls.push({ nodes: comp, color: k % HULL_COLORS })
-      for (const id of comp) markNode(id, 'in-component')
+      if (comp.length > 1) out.hulls.push({ nodes: comp, color: HULL_COLORS[k % HULL_COLORS.length] })
     })
     for (const id of state.bridges) markEdge(id, 'is-bridge')
     for (const id of state.articulation) markNode(id, 'is-articulation')

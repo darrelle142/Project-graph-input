@@ -155,15 +155,10 @@ export function GraphCanvas() {
   const warnings = useMemo(() => analyzeGraph(graph), [graph])
 
   // Trình phát đang mở: tô canvas theo trạng thái thuật toán ở bước hiện tại.
-  // Các trường của frame lấy từ bộ nhớ đệm của frameAt nên chỉ đổi khi đổi bước.
-  const frame = usePlayerFrame()
-  const { run: playRun, state: playState, current, last } = frame ?? {}
+  const { run, frame } = usePlayerFrame() ?? {}
   const overlay = useMemo(
-    () =>
-      playRun && playState && current
-        ? buildOverlay(playRun.graph, playRun.result, playState, current, last ?? false)
-        : null,
-    [playRun, playState, current, last],
+    () => (run && frame ? buildOverlay(run.graph, run.result, frame) : null),
+    [run, frame],
   )
   const selectedNodes = new Set(selection.nodeIds)
   const selectedEdges = new Set(selection.edgeIds)
@@ -368,7 +363,8 @@ export function GraphCanvas() {
           {overlay?.hulls.map((h) => (
             <path
               key={h.nodes.join()}
-              className={`hull hull--${h.color}`}
+              className="hull"
+              color={h.color}
               d={hullPath(convexHull(h.nodes.map(pos)))}
             />
           ))}
@@ -380,17 +376,14 @@ export function GraphCanvas() {
                 : edgeGeometry(pos(edge.from), pos(edge.to), { directed: graph.directed, curve })
             const selected = selectedEdges.has(edge.id)
             const look = overlay?.edges.get(edge.id)
+            const cls = ['edge-group', ...(look?.cls ?? [])]
+            if (selected) cls.push('is-selected')
             const openEditor = (e: React.MouseEvent) => {
               e.stopPropagation()
               setEditing({ kind: 'edge', id: edge.id, value: formatNumber(edge.weight ?? 1) })
             }
             return (
-              <g
-                key={edge.id}
-                className={['edge-group', selected ? 'is-selected' : '', ...(look?.cls ?? [])]
-                  .join(' ')
-                  .trim()}
-              >
+              <g key={edge.id} className={cls.join(' ')}>
                 <path
                   className="edge-hit"
                   d={shape.d}
@@ -429,9 +422,10 @@ export function GraphCanvas() {
             if (!edge || edge.from === edge.to) return null
             const back = from !== edge.from
             const curve = curvatures.get(id) ?? 0
-            const shape = back
-              ? edgeGeometry(pos(edge.to), pos(edge.from), { directed: false, curve: -curve })
-              : edgeGeometry(pos(edge.from), pos(edge.to), { directed: false, curve })
+            const shape = edgeGeometry(pos(from), pos(back ? edge.from : edge.to), {
+              directed: false,
+              curve: back ? -curve : curve,
+            })
             return <path key={`${id}-${k}`} className="flow-path" d={shape.d} />
           })}
 
@@ -456,7 +450,7 @@ export function GraphCanvas() {
               <g
                 key={n.id}
                 className={cls.join(' ')}
-                style={look?.heat === undefined ? undefined : ({ '--heat': look.heat } as CSSProperties)}
+                style={{ '--heat': look?.heat } as CSSProperties}
                 onPointerDown={(e) => onNodeDown(e, n.id)}
                 onDoubleClick={(e) => {
                   e.stopPropagation()

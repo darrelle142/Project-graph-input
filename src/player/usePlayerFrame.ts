@@ -6,5 +6,5 @@ export function usePlayerFrame() {
   const run = useGraphStore((s) => s.run)
   const player = useGraphStore((s) => s.player)
   if (!run || !player) return null
-  return { run, player, total: stepEnds(run.events).length - 1, ...frameAt(run.events, player.step) }
+  return { run, player, total: stepEnds(run.events).length - 1, frame: frameAt(run.events, player.step) }
 }

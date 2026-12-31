@@ -1,18 +1,12 @@
 // Cột phải: chọn thuật toán, nhập tham số (form sinh từ schema trong registry), kiểm tra điều kiện, chạy.
 import { useState, type CSSProperties } from 'react'
-import {
-  ALGORITHMS,
-  algorithmInfo,
-  resolveParams,
-  type ParamSpec,
-  type ParamValues,
-} from '../algorithms/registry.ts'
+import { ALGORITHMS, algorithmInfo, resolveParams, type ParamSpec } from '../algorithms/registry.ts'
 import { runWithCache, type RunSource } from '../api/client.ts'
+import { runKeySource } from '../api/wire.ts'
 import type { Graph } from '../core/types.ts'
 import { canRun } from '../core/validation.ts'
 import { PlayerPanel } from '../player/PlayerPanel.tsx'
 import { stepEnds } from '../player/steps.ts'
-import { structureOf } from '../store/graphStore.ts'
 import { useGraph, useGraphStore, useGraphStoreApi } from '../store/hooks.ts'
 import { ResultView } from './ResultView.tsx'
 
@@ -89,9 +83,6 @@ function SourceBadge({ source, ms }: { source: RunSource; ms: number }) {
   )
 }
 
-const sameParams = (a: ParamValues, b: ParamValues) =>
-  [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => a[k] === b[k])
-
 export function AlgorithmPanel() {
   const api = useGraphStoreApi()
   const graph = useGraph()
@@ -120,7 +111,7 @@ export function AlgorithmPanel() {
   const shown = run && run.key === key ? run : null
   // Kéo đỉnh không làm kết quả cũ đi: chỉ so phần đồ thị mà thuật toán đọc.
   const stale =
-    shown !== null && (structureOf(shown.graph) !== structureOf(graph) || !sameParams(shown.params, values))
+    shown !== null && runKeySource(shown.graph, key, shown.params) !== runKeySource(graph, key, values)
 
   return (
     <div className="algo-panel">

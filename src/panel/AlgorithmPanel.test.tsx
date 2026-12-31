@@ -119,7 +119,8 @@ describe('trình phát từng bước', () => {
 
     act(() => void fireEvent.keyDown(window, { key: 'ArrowLeft' }))
     expect(store.getState().player?.step).toBe(1)
-    act(() => void fireEvent.keyDown(window, { key: ' ' }))
+    // Vừa bấm vào thanh tua thì phím Space vẫn phải phát được.
+    fireEvent.keyDown(within(bar).getByLabelText('Tua tới bước'), { key: ' ' })
     expect(store.getState().player?.playing).toBe(true)
 
     fireEvent.change(within(bar).getByLabelText('Tua tới bước'), { target: { value: '999' } })

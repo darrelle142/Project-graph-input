@@ -72,7 +72,6 @@ function MaxFlowData({ state, names, graph }: { state: ReplayState; names: Names
 }
 
 function TarjanData({ state, names }: { state: ReplayState; names: Names }) {
-  const scc = state.components.length > 0 || state.bridges.length === 0
   return (
     <>
       <h3 className="result-subheading">Ngăn xếp (trên cùng ở đầu)</h3>
@@ -91,7 +90,7 @@ function TarjanData({ state, names }: { state: ReplayState; names: Names }) {
         <p className="hint">Rỗng.</p>
       )}
       <p className="hint">Số dưới mỗi đỉnh là index/low: thứ tự được thăm, và index nhỏ nhất quay về được.</p>
-      {scc && state.components.length > 0 && (
+      {state.components.length > 0 && (
         <>
           <h3 className="result-subheading">Thành phần đã tìm</h3>
           <ol className="chip-list">
@@ -123,9 +122,10 @@ function Data({ run, state }: { run: AlgorithmRunState; state: ReplayState }) {
 }
 
 export function PlayerPanel() {
-  const frame = usePlayerFrame()
-  if (!frame) return null
-  const { run, state } = frame
+  const view = usePlayerFrame()
+  if (!view) return null
+  const { run } = view
+  const { state } = view.frame
   return (
     <section className="player-panel" aria-label="Diễn biến thuật toán">
       <h3 className="result-subheading">Mã giả</h3>

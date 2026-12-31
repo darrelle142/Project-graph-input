@@ -3,14 +3,6 @@
 :root {
   --heat-hot: #f59f3a;
   --heat-cold: #8fb8f2;
-  --side-s: color-mix(in srgb, var(--ink) 22%, var(--paper));
-  --side-t: color-mix(in srgb, var(--hl-yellow) 30%, var(--paper));
-  --hull-0: var(--hl-mint);
-  --hull-1: var(--ink);
-  --hull-2: var(--hl-pink);
-  --hull-3: #f59f3a;
-  --hull-4: #8a5cd1;
-  --hull-5: var(--hl-yellow);
 }
 
 .node circle,
@@ -93,7 +85,7 @@
 }
 
 .edge-group.is-tree .edge {
-  stroke: color-mix(in srgb, #f59f3a 75%, var(--graphite));
+  stroke: color-mix(in srgb, var(--heat-hot) 75%, var(--graphite));
   stroke-width: 3;
 }
 
@@ -124,7 +116,7 @@
 
 /* Ống đầy (bão hòa): màu cam cảnh báo, khác màu hồng của lát cắt. */
 .edge-group.is-full .water {
-  stroke: #f59f3a;
+  stroke: var(--heat-hot);
 }
 
 .edge-group.is-augment .edge {
@@ -138,11 +130,11 @@
 }
 
 .node.side-s circle {
-  fill: var(--side-s);
+  fill: color-mix(in srgb, var(--ink) 22%, var(--paper));
 }
 
 .node.side-t circle {
-  fill: var(--side-t);
+  fill: color-mix(in srgb, var(--hl-yellow) 30%, var(--paper));
 }
 
 .edge-group.is-cut .edge {
@@ -162,8 +154,8 @@
 }
 
 .hull {
-  fill: var(--hull-c);
-  stroke: var(--hull-c);
+  fill: currentColor;
+  stroke: currentColor;
   stroke-width: 68;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -176,25 +168,6 @@
   from {
     opacity: 0;
   }
-}
-
-.hull--0 {
-  --hull-c: var(--hull-0);
-}
-.hull--1 {
-  --hull-c: var(--hull-1);
-}
-.hull--2 {
-  --hull-c: var(--hull-2);
-}
-.hull--3 {
-  --hull-c: var(--hull-3);
-}
-.hull--4 {
-  --hull-c: var(--hull-4);
-}
-.hull--5 {
-  --hull-c: var(--hull-5);
 }
 
 .edge-group.is-bridge .edge {
@@ -350,12 +323,12 @@
   min-width: 2px;
   height: 0.6rem;
   border-radius: 2px;
-  background: color-mix(in srgb, #f59f3a 35%, var(--paper));
+  background: color-mix(in srgb, var(--heat-hot) 35%, var(--paper));
   transition: width 0.3s;
 }
 
 .dist-bars li.is-settled .dist-bar {
-  background: #f59f3a;
+  background: var(--heat-hot);
 }
 
 .stack-list {
@@ -405,17 +378,11 @@
 
 /* Người dùng muốn giảm chuyển động: chuyển cảnh tức thì, không có hạt chạy. */
 @media (prefers-reduced-motion: reduce) {
-  .node circle,
-  .edge,
-  .water,
+  .canvas-svg *,
   .dist-bar,
-  .node .node-badge,
-  .node.is-active circle,
-  .hull,
-  .edge-group.is-bridge .edge,
   .stack-list li {
-    transition: none;
-    animation: none;
+    transition: none !important;
+    animation: none !important;
   }
 
   .flow-path {

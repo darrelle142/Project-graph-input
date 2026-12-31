@@ -1,39 +1,35 @@
 // Thanh điều khiển trình phát, nằm dưới canvas: lời giải thích của bước hiện tại và timeline.
 import { useEffect } from 'react'
 import { useGraphStore, useGraphStoreApi } from '../store/hooks.ts'
-import { PLAY_SPEEDS } from '../store/graphStore.ts'
 import { usePlayerFrame } from './usePlayerFrame.ts'
 
 /** Thời gian một bước ở tốc độ 1×. */
 export const STEP_MS = 900
+const SPEEDS = [0.25, 0.5, 1, 2, 4]
 
 export function PlayerBar() {
   const api = useGraphStoreApi()
   const speed = useGraphStore((s) => s.speed)
-  const frame = usePlayerFrame()
-  const playing = frame?.player.playing ?? false
+  const view = usePlayerFrame()
+  const playing = view?.player.playing
 
   useEffect(() => {
     if (!playing) return
     const timer = setInterval(() => {
       const s = api.getState()
-      if (s.player) s.setStep(s.player.step + 1)
+      if (s.player) s.setStep(s.player.step + 1, true)
     }, STEP_MS / speed)
     return () => clearInterval(timer)
   }, [api, playing, speed])
 
-  if (!frame) return null
-  const { player, total, state } = frame
+  if (!view) return null
+  const { player, total, frame } = view
   const s = api.getState()
-  const go = (step: number) => {
-    s.setPlaying(false)
-    api.getState().setStep(step)
-  }
 
   return (
     <section className="player-bar" aria-label="Trình phát từng bước">
       <p className="player-note" aria-live="polite">
-        {state.note ?? 'Chưa chạy bước nào. Bấm Phát để bắt đầu.'}
+        {frame.state.note ?? 'Chưa chạy bước nào. Bấm Phát để bắt đầu.'}
       </p>
       <div className="player-controls">
         <button
@@ -42,7 +38,7 @@ export function PlayerBar() {
           aria-label="Lùi một bước"
           title="Lùi một bước (←)"
           disabled={player.step === 0}
-          onClick={() => go(player.step - 1)}
+          onClick={() => s.setStep(player.step - 1)}
         >
           ‹
         </button>
@@ -61,7 +57,7 @@ export function PlayerBar() {
           aria-label="Tới một bước"
           title="Tới một bước (→)"
           disabled={player.step === total}
-          onClick={() => go(player.step + 1)}
+          onClick={() => s.setStep(player.step + 1)}
         >
           ›
         </button>
@@ -72,13 +68,13 @@ export function PlayerBar() {
           min={0}
           max={total}
           value={player.step}
-          onChange={(e) => go(Number(e.target.value))}
+          onChange={(e) => s.setStep(Number(e.target.value))}
         />
         <span className="player-count">
           Bước {player.step}/{total}
         </span>
         <select aria-label="Tốc độ phát" value={speed} onChange={(e) => s.setSpeed(Number(e.target.value))}>
-          {PLAY_SPEEDS.map((v) => (
+          {SPEEDS.map((v) => (
             <option key={v} value={v}>
               {String(v).replace('.', ',')}×
             </option>

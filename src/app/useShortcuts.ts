@@ -5,6 +5,8 @@ import type { GraphStore } from '../store/graphStore.ts'
 /** Ô nhập đang có focus thì để phím cho ô nhập (CodeMirror có undo riêng). */
 function isTyping(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false
+  // Thanh tua không nhận chữ: để Space và mũi tên vẫn điều khiển trình phát.
+  if (target instanceof HTMLInputElement && target.type === 'range') return false
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
 }
 
@@ -23,8 +25,7 @@ export function useShortcuts(store: GraphStore) {
           return e.preventDefault()
         }
         if (key === 'arrowleft' || key === 'arrowright') {
-          s.setPlaying(false)
-          store.getState().setStep(step + (key === 'arrowleft' ? -1 : 1))
+          s.setStep(step + (key === 'arrowleft' ? -1 : 1))
           return e.preventDefault()
         }
       }
