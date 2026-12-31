@@ -209,12 +209,12 @@ button {
   .app,
   .app--pages {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 55dvh auto auto;
+    grid-template-rows: auto var(--canvas-h) auto auto;
     grid-template-areas: 'top' 'canvas' 'input' 'algo';
   }
 
   .app--pages {
-    grid-template-rows: auto auto 55dvh auto auto;
+    grid-template-rows: auto auto var(--canvas-h) auto auto;
     grid-template-areas: 'top' 'pages' 'canvas' 'input' 'algo';
     height: auto;
   }

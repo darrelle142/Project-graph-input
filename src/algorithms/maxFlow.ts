@@ -109,6 +109,13 @@ export function* edmondsKarp(g: Graph, params: MaxFlowParams): AlgorithmRun<MaxF
     let delta = Infinity
     for (const a of arcs) delta = Math.min(delta, res[a])
     delta = clean(delta)
+    const nodes = [s, ...arcs.map((a) => ids[to[a]])]
+    const path = arcs.map((a) => ({ edge: edgeOf[a], forward: a % 2 === 0 }))
+    yield { type: 'path', path, nodes }
+    yield {
+      type: 'note',
+      text: `BFS tìm được đường ${nodes.map(name.node).join(' → ')}, còn đẩy thêm được ${num(delta)} đơn vị`,
+    }
 
     yield { type: 'line', line: 6 }
     for (const a of arcs) {
@@ -117,10 +124,9 @@ export function* edmondsKarp(g: Graph, params: MaxFlowParams): AlgorithmRun<MaxF
     }
     total = clean(total + delta)
     augmentations++
-    const nodes = [s, ...arcs.map((a) => ids[to[a]])]
     yield {
       type: 'augment',
-      path: arcs.map((a) => ({ edge: edgeOf[a], forward: a % 2 === 0 })),
+      path,
       nodes,
       amount: delta,
       total,

@@ -262,7 +262,7 @@ Cố tình chưa làm: đăng nhập bằng Google, xác thực email, quên m�
 ### Hiển thị riêng cho từng thuật toán
 
 **Dijkstra — "Sóng lan":**
-- Từ đỉnh nguồn phát ra vòng sóng lan dần; đỉnh nào được chốt khoảng cách thì "đông cứng" lại và đổi màu theo dải nhiệt (gần thì nóng, xa thì lạnh).
+- Từ đỉnh nguồn phát ra vòng sóng lan dần; đỉnh nào được chốt khoảng cách thì "đông cứng" lại và đổi màu theo một tông cam (gần nguồn thì đậm, xa thì nhạt).
 - Mỗi lần relax cạnh, một chấm sáng chạy dọc cạnh; nếu khoảng cách giảm, nhãn số trên đỉnh lật như bảng giờ tàu.
 - Kết thúc: đường ngắn nhất tới đích sáng lên và có hạt chạy dọc theo; các cạnh không thuộc cây đường đi mờ đi.
 - Thêm: biểu đồ cột nhỏ so sánh khoảng cách các đỉnh.
@@ -284,13 +284,15 @@ Cố tình chưa làm: đăng nhập bằng Google, xác thực email, quên m�
 ### Đã làm và chưa làm
 
 - [x] Trình phát nằm ở `src/player/`: `steps.ts` chia trace thành bước (mỗi bước kết thúc ở một lời giải thích, kèm các sự kiện là hệ quả trực tiếp), `PlayerBar` dưới canvas, `PlayerPanel` ở cột phải. Cách tô canvas tính trong `src/viz/overlay.ts`, là hàm thuần nên test được.
-- [x] Dijkstra: đỉnh chốt đổi màu theo dải nhiệt, khoảng cách dưới đỉnh lật khi đổi, chấm sáng chạy dọc cạnh đang xét, cây đường đi tô cam, cuối cùng đường tới đích sáng lên và các cạnh khác mờ đi; biểu đồ cột khoảng cách ở cột phải.
+- [x] Dijkstra: đỉnh chốt tô cam đậm tới cam nhạt theo khoảng cách, khoảng cách dưới đỉnh lật khi đổi, chấm sáng chạy dọc cạnh đang xét, cây đường đi tô cam, cuối cùng đường tới đích sáng lên và các cạnh khác mờ đi; biểu đồ cột khoảng cách ở cột phải.
 - [x] Luồng cực đại: ống dày theo khả năng, nước theo luồng, nhãn `luồng/khả năng`, ống đầy màu cam, hạt chạy dọc đường tăng luồng, cuối cùng tô vùng S/T và cạnh lát cắt đứt nét kèm chú thích.
+- [x] Đồ thị dư: khung thứ hai cạnh canvas (xếp dưới khi màn hình hẹp), dùng chung vị trí đỉnh và mức phóng to, có nút ẩn/hiện. Mỗi lần tăng luồng gồm hai bước: BFS tìm được đường (chỉ tô đỉnh và cạnh trên đường đó), rồi tăng luồng.
+- [x] Chú thích màu cho cả ba thuật toán, nằm trong thanh phát.
 - [x] Tarjan: `index/low` dưới đỉnh, cột ngăn xếp có hiệu ứng trượt, vùng bao (bao lồi) cho thành phần từ 2 đỉnh, cầu nhấp nháy đứt nét, khớp viền đứt.
 - [x] Kéo đỉnh khi đang phát không làm đóng trình phát; sửa cấu trúc đồ thị, chạy lại hoặc đổi thuật toán thì đóng.
-- [ ] Chưa làm: vòng sóng lan từ nguồn, mũi tên cong chỉ cạnh làm `low` giảm, nút "Nén đồ thị", nút xem đồ thị dư với cạnh ngược.
+- [ ] Chưa làm: vòng sóng lan từ nguồn, mũi tên cong chỉ cạnh làm `low` giảm, nút "Nén đồ thị".
 
-> Kết quả: 365 test (9 test chia bước, lớp phủ và trạng thái trình phát; 2 test giao diện trình phát). Độ phủ tính thêm `src/player/` và `src/viz/`: 99,79% số dòng. Thử trên Chromium cả ba thuật toán: tự phát, tua, phím mũi tên, bật giảm chuyển động thì không còn hạt chạy; không có lỗi trong console.
+> Kết quả: 368 test (11 test chia bước, lớp phủ, đồ thị dư và trạng thái trình phát; 3 test giao diện trình phát). Độ phủ tính thêm `src/player/` và `src/viz/`: 99,79% số dòng. Thử trên Chromium cả ba thuật toán: tự phát, tua, phím mũi tên, bật giảm chuyển động thì không còn hạt chạy; không có lỗi trong console.
 
 ### Tính năng bổ sung (nếu còn thời gian)
 

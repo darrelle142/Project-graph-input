@@ -58,13 +58,15 @@ export function buildOverlay(
       markEdge(e.edge, 'is-active')
       out.flows.push({ edge: e.edge, from: e.from })
     } else if (e.type === 'settle' || e.type === 'articulation') markNode(e.node, 'is-active')
-    else if (e.type === 'visit' || e.type === 'discover' || e.type === 'low') {
+    else if (e.type === 'discover' || e.type === 'low') {
       markNode(e.node, 'is-active')
       if (e.via) markEdge(e.via, 'is-active')
-    } else if (e.type === 'augment') {
+    } else if (e.type === 'path' || e.type === 'augment') {
+      for (const id of e.nodes) markNode(id, 'is-augment')
       for (const { edge: id, forward } of e.path) {
         markEdge(id, 'is-augment')
-        out.flows.push({ edge: id, from: forward ? byId.get(id)!.from : byId.get(id)!.to })
+        if (e.type === 'augment')
+          out.flows.push({ edge: id, from: forward ? byId.get(id)!.from : byId.get(id)!.to })
       }
     } else if (e.type === 'bridge') markEdge(e.edge, 'is-active')
   }
@@ -105,7 +107,6 @@ export function buildOverlay(
       look.pipe = { width: 5 + (11 * cap) / widest, fill: cap > 0 ? flow / cap : 0 }
       if (cap > 0 && flow >= cap - EPS) look.cls.push('is-full')
     }
-    for (const id of state.visited) markNode(id, 'is-visited')
     if (state.cut) {
       const sSide = new Set(state.cut.sSide)
       for (const [id, look] of nodes) look.cls.push(sSide.has(id) ? 'side-s' : 'side-t')

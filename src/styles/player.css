@@ -1,8 +1,12 @@
 /* Trình phát từng bước (chặng 7): lớp phủ trên canvas và các panel điều khiển. */
 
 :root {
-  --heat-hot: #f59f3a;
-  --heat-cold: #8fb8f2;
+  /* Một tông cam: đậm = gần nguồn, nhạt = xa nguồn. */
+  --heat-hot: #ee8420;
+  --heat-cold: #fde3c4;
+  --tree: color-mix(in srgb, var(--heat-hot) 75%, var(--graphite));
+  --side-s: color-mix(in srgb, var(--ink) 22%, var(--paper));
+  --side-t: color-mix(in srgb, var(--hl-yellow) 30%, var(--paper));
 }
 
 .node circle,
@@ -85,7 +89,7 @@
 }
 
 .edge-group.is-tree .edge {
-  stroke: color-mix(in srgb, var(--heat-hot) 75%, var(--graphite));
+  stroke: var(--tree);
   stroke-width: 3;
 }
 
@@ -124,17 +128,134 @@
   stroke-width: 3;
 }
 
-.node.is-visited circle {
+.node.is-augment circle {
   stroke: var(--ink);
-  stroke-dasharray: 4 3;
+  stroke-width: 4;
+}
+
+/* Đồ thị dư: cung xuôi mảnh, cung ngược đứt nét. */
+.residual .is-forward:not(.is-augment) .edge {
+  stroke: color-mix(in srgb, var(--graphite) 45%, var(--paper));
+}
+
+.residual .is-backward .edge {
+  stroke-dasharray: 7 5;
+}
+
+.residual .is-backward:not(.is-augment) .edge {
+  stroke: var(--hl-mint);
+}
+
+/* Chia canvas thành hai khung bằng nhau; chừa chỗ cho thanh công cụ và thanh phát. */
+.canvas {
+  container-type: size;
+}
+
+.canvas-panes {
+  display: flex;
+  height: 100%;
+}
+
+.canvas-pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.canvas-panes.is-playing {
+  padding: 4rem 0 11rem;
+}
+
+.residual {
+  border-left: 1px solid var(--grid);
+}
+
+.pane-title {
+  position: absolute;
+  z-index: 1;
+  top: 0.25rem;
+  left: 1rem;
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+@container (max-aspect-ratio: 2/3) {
+  .canvas-panes {
+    flex-direction: column;
+  }
+
+  .residual {
+    border-top: 1px solid var(--grid);
+    border-left: 0;
+  }
+}
+
+/* Chú thích màu trong thanh phát */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0 0;
+  border-top: 1px solid var(--grid);
+  color: var(--graphite-soft);
+  font-size: var(--fs-xs);
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.swatch {
+  box-sizing: border-box;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+}
+
+.swatch--heat {
+  width: 3.5rem;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--heat-hot), var(--heat-cold));
+}
+
+.swatch--line,
+.swatch--dashed {
+  width: 1.25rem;
+  height: 0;
+  border-radius: 0;
+  border-top: 3px solid currentColor;
+}
+
+.swatch--dashed {
+  border-top-style: dashed;
+}
+
+.swatch--ring {
+  border: 3px solid currentColor;
+}
+
+.swatch--dashed-ring {
+  border: 2px dashed currentColor;
+}
+
+.swatch--fill {
+  border: 1px solid var(--graphite-soft);
+  background: currentColor;
 }
 
 .node.side-s circle {
-  fill: color-mix(in srgb, var(--ink) 22%, var(--paper));
+  fill: var(--side-s);
 }
 
 .node.side-t circle {
-  fill: color-mix(in srgb, var(--hl-yellow) 30%, var(--paper));
+  fill: var(--side-t);
 }
 
 .edge-group.is-cut .edge {
@@ -192,6 +313,7 @@
 /* Thanh điều khiển dưới canvas */
 .player-bar {
   flex: 1;
+  min-width: 0;
   max-width: 46rem;
   padding: 0.625rem 0.75rem;
   background: var(--surface);
@@ -370,9 +492,24 @@
   border-radius: var(--radius);
 }
 
+/* Bố cục một cột: canvas cao thêm khi đang phát để đồ thị không bị thanh phát che. */
+@media (max-width: 900px) {
+  .app:has(.player-bar) {
+    --canvas-h: 85dvh;
+  }
+}
+
 @media (max-width: 600px) {
   .player-count {
     min-width: 0;
+  }
+
+  .player-controls {
+    flex-wrap: wrap;
+  }
+
+  .canvas-panes.is-playing {
+    padding: 5.5rem 0 16rem;
   }
 }
 

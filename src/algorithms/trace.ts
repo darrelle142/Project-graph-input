@@ -23,6 +23,12 @@ export type TraceEvent =
   // Luồng cực đại
   | { type: 'visit'; node: NodeId; via?: EdgeId }
   | {
+      /** BFS vừa tìm được đường tăng luồng, luồng chưa đổi. */
+      type: 'path'
+      path: { edge: EdgeId; forward: boolean }[]
+      nodes: NodeId[]
+    }
+  | {
       type: 'augment'
       /** Các cung trên đường tăng luồng; forward = false là đi ngược cạnh (trả bớt luồng). */
       path: { edge: EdgeId; forward: boolean }[]

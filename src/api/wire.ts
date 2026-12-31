@@ -2,12 +2,16 @@
 import type { AlgorithmKey, ParamValues } from '../algorithms/registry.ts'
 import type { Graph } from '../core/types.ts'
 
+/** Tăng lên khi trace của thuật toán đổi, để không dùng lại kết quả cũ trong bảng `results`. */
+const TRACE_VERSION = 2
+
 /**
  * Chuỗi mô tả đúng một lần chạy. Bỏ tọa độ nên kéo đỉnh không làm mất cache;
  * giữ id vì trace nhắc tới id đỉnh và cạnh.
  */
 export function runKeySource(g: Graph, key: AlgorithmKey, params: ParamValues): string {
   return JSON.stringify([
+    TRACE_VERSION,
     key,
     g.directed,
     g.weighted,

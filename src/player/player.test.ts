@@ -10,6 +10,7 @@ import { addNode, moveNode } from '../core/operations.ts'
 import { createGraphStore } from '../store/graphStore.ts'
 import { convexHull } from '../viz/geometry.ts'
 import { buildOverlay } from '../viz/overlay.ts'
+import { residualArcs } from '../viz/residual.ts'
 import { frameAt, stepEnds } from './steps.ts'
 
 const g = (text: string, directed = false) => ({ ...parseEdgeList(text).graph, directed })
@@ -100,6 +101,31 @@ describe('lớp phủ canvas', () => {
     const om = buildOverlay(graph, result, mid)
     expect(om.flows.length).toBeGreaterThan(0)
     expect(om.flows[0].from).toBe(idOf(graph, 's'))
+  })
+
+  it('luồng cực đại: bước BFS chỉ tô đường tìm được; bước sau mới tăng luồng và có hạt chạy', () => {
+    // BFS cũng tới x nhưng x không nằm trên đường.
+    const graph = g('s x 4\ns a 3\na t 2', true)
+    const { events, result } = runAlgorithm(
+      edmondsKarp(graph, { source: idOf(graph, 's'), target: idOf(graph, 't') }),
+    )
+    const k = stepEnds(events).findIndex((_, i) => frameAt(events, i).current.some((e) => e.type === 'path'))
+    const found = frameAt(events, k)
+    const o = buildOverlay(graph, result, found)
+    const lit = [...o.nodes].filter(([, l]) => l.cls.length > 0).map(([id]) => id)
+    expect(lit.sort()).toEqual(['s', 'a', 't'].map((x) => idOf(graph, x)).sort())
+    expect([...o.edges.values()].filter((l) => l.cls.includes('is-augment'))).toHaveLength(2)
+    expect(o.flows).toEqual([])
+    expect(found.state.flow).toEqual({})
+    expect(buildOverlay(graph, result, frameAt(events, k + 1)).flows).toHaveLength(2)
+  })
+
+  it('đồ thị dư: cung xuôi còn khả năng trừ luồng, cung ngược bằng luồng', () => {
+    const graph = g('s a 3\na t 2', true)
+    const [sa, at] = graph.edges
+    const left = residualArcs(graph, { [sa.id]: 3, [at.id]: 2 }, { [sa.id]: 2, [at.id]: 2 })
+    expect(left.map((a) => a.left)).toEqual([1, 2, 0, 2])
+    expect(left[1]).toMatchObject({ from: sa.to, to: sa.from, forward: false })
   })
 
   it('Tarjan: index/low dưới đỉnh, vùng bao cho thành phần nhiều đỉnh, cầu và khớp', () => {

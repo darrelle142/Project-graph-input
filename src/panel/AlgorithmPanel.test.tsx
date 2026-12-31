@@ -133,6 +133,26 @@ describe('trình phát từng bước', () => {
     expect(screen.getByText(/Bấm đúp vào chỗ trống/)).toBeInTheDocument()
   })
 
+  it('luồng cực đại: có khung đồ thị dư, bật/tắt được, và có chú thích màu', async () => {
+    setup('# directed\ns a 3\na t 2', true)
+    fireEvent.click(screen.getByRole('radio', { name: /Luồng cực đại/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Chạy Luồng cực đại' }))
+    fireEvent.click(within(await result()).getByRole('button', { name: /Xem từng bước/ }))
+    const residual = () => screen.queryByRole('region', { name: 'Đồ thị dư' })
+    expect(residual()!.querySelectorAll('.edge')).toHaveLength(2)
+
+    fireEvent.change(screen.getByLabelText('Tua tới bước'), { target: { value: '999' } })
+    // s→a còn 1, a→s trả bớt 2, a→t đầy nên biến mất, t→a trả bớt 2.
+    expect(residual()!.querySelectorAll('.is-backward')).toHaveLength(2)
+    expect(residual()!.querySelectorAll('.is-forward')).toHaveLength(1)
+    expect(
+      within(screen.getByRole('list', { name: 'Chú thích màu' })).getByText('Lát cắt'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ẩn đồ thị dư' }))
+    expect(residual()).toBeNull()
+  })
+
   it('đang phát thì tự sang bước tiếp theo', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {

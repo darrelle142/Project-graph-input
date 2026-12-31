@@ -1,13 +1,15 @@
 // Thanh điều khiển trình phát, nằm dưới canvas: lời giải thích của bước hiện tại và timeline.
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { useGraphStore, useGraphStoreApi } from '../store/hooks.ts'
+import { Legend } from './Legend.tsx'
 import { usePlayerFrame } from './usePlayerFrame.ts'
 
 /** Thời gian một bước ở tốc độ 1×. */
 export const STEP_MS = 900
 const SPEEDS = [0.25, 0.5, 1, 2, 4]
 
-export function PlayerBar() {
+/** `children`: nút riêng của thuật toán, ví dụ bật/tắt đồ thị dư. */
+export function PlayerBar({ children }: { children?: ReactNode }) {
   const api = useGraphStoreApi()
   const speed = useGraphStore((s) => s.speed)
   const view = usePlayerFrame()
@@ -23,7 +25,7 @@ export function PlayerBar() {
   }, [api, playing, speed])
 
   if (!view) return null
-  const { player, total, frame } = view
+  const { run, player, total, frame } = view
   const s = api.getState()
 
   return (
@@ -80,10 +82,12 @@ export function PlayerBar() {
             </option>
           ))}
         </select>
+        {children}
         <button type="button" className="icon-button" aria-label="Đóng trình phát" onClick={s.closePlayer}>
           ✕
         </button>
       </div>
+      <Legend kind={run.result.kind} />
     </section>
   )
 }

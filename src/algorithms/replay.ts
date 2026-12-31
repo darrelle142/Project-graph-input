@@ -82,9 +82,11 @@ export function applyEvent(s: ReplayState, e: TraceEvent): ReplayState {
       if (e.via === undefined) s.visited = []
       s.visited.push(e.node)
       break
+    case 'path':
+      s.lastPath = e.path
+      break
     case 'augment':
       s.total = e.total
-      s.lastPath = e.path
       break
     case 'flow':
       s.flow[e.edge] = e.flow

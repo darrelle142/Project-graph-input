@@ -24,8 +24,10 @@ import {
 } from '../../core/operations.ts'
 import { GraphError, type EdgeId, type Graph, type NodeId } from '../../core/types.ts'
 import { PlayerBar } from '../../player/PlayerBar.tsx'
+import { ResidualView } from '../../player/ResidualView.tsx'
 import { usePlayerFrame } from '../../player/usePlayerFrame.ts'
 import { useGraph, useGraphStore, useGraphStoreApi } from '../../store/hooks.ts'
+import { ArrowMarker } from '../../viz/ArrowMarker.tsx'
 import {
   convexHull,
   edgeCurvatures,
@@ -160,6 +162,8 @@ export function GraphCanvas() {
     () => (run && frame ? buildOverlay(run.graph, run.result, frame) : null),
     [run, frame],
   )
+  const [showResidual, setShowResidual] = useState(true)
+  const flowResult = run?.result.kind === 'max-flow' ? run.result : null
   const selectedNodes = new Set(selection.nodeIds)
   const selectedEdges = new Set(selection.edgeIds)
 
@@ -332,179 +336,197 @@ export function GraphCanvas() {
         : 'Kéo từ đỉnh này sang đỉnh khác để nối cạnh, hoặc bấm lần lượt hai đỉnh.'
       : 'Bấm đúp vào chỗ trống để thêm đỉnh. Kéo đỉnh để di chuyển, giữ Shift khi kéo để nối cạnh. Bấm đúp vào đỉnh hoặc trọng số để sửa.'
 
+  const transform = `translate(${r1(view.x)} ${r1(view.y)}) scale(${view.k})`
+  const split = showResidual && flowResult && frame && overlay
+
   return (
     <>
       <CanvasToolbar onFit={() => setView(fitView(graph, size.w, size.h))} />
-      <svg
-        ref={svgRef}
-        className={`canvas-svg canvas-svg--${picking ? 'picking' : tool}${drag?.kind === 'pan' && drag.moved ? ' is-panning' : ''}`}
-        role="application"
-        aria-label={`Canvas đồ thị, ${graph.nodes.length} đỉnh, ${graph.edges.length} cạnh`}
-        onPointerDown={onBackgroundDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => setDrag(null)}
-        onDoubleClick={onBackgroundDoubleClick}
-      >
-        <defs>
-          <marker
-            id={markerId}
-            viewBox="0 0 10 10"
-            refX="1"
-            refY="5"
-            markerWidth="6"
-            markerHeight="6"
-            orient="auto"
+      <div className={frame ? 'canvas-panes is-playing' : 'canvas-panes'}>
+        <div className="canvas-pane">
+          {split && <h2 className="pane-title">Luồng / khả năng của mỗi cạnh</h2>}
+          <svg
+            ref={svgRef}
+            className={`canvas-svg canvas-svg--${picking ? 'picking' : tool}${drag?.kind === 'pan' && drag.moved ? ' is-panning' : ''}`}
+            role="application"
+            aria-label={`Canvas đồ thị, ${graph.nodes.length} đỉnh, ${graph.edges.length} cạnh`}
+            onPointerDown={onBackgroundDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={() => setDrag(null)}
+            onDoubleClick={onBackgroundDoubleClick}
           >
-            <path className="arrow-head" d="M0 0L10 5L0 10z" />
-          </marker>
-        </defs>
-        <g transform={`translate(${r1(view.x)} ${r1(view.y)}) scale(${view.k})`}>
-          {overlay?.hulls.map((h) => (
-            <path
-              key={h.nodes.join()}
-              className="hull"
-              color={h.color}
-              d={hullPath(convexHull(h.nodes.map(pos)))}
-            />
-          ))}
-          {graph.edges.map((edge) => {
-            const curve = curvatures.get(edge.id) ?? 0
-            const shape =
-              edge.from === edge.to
-                ? loopGeometry(pos(edge.from), curve)
-                : edgeGeometry(pos(edge.from), pos(edge.to), { directed: graph.directed, curve })
-            const selected = selectedEdges.has(edge.id)
-            const look = overlay?.edges.get(edge.id)
-            const cls = ['edge-group', ...(look?.cls ?? [])]
-            if (selected) cls.push('is-selected')
-            const openEditor = (e: React.MouseEvent) => {
-              e.stopPropagation()
-              setEditing({ kind: 'edge', id: edge.id, value: formatNumber(edge.weight ?? 1) })
-            }
-            return (
-              <g key={edge.id} className={cls.join(' ')}>
+            <defs>
+              <ArrowMarker id={markerId} />
+            </defs>
+            <g transform={transform}>
+              {overlay?.hulls.map((h) => (
                 <path
-                  className="edge-hit"
-                  d={shape.d}
-                  onPointerDown={(e) => {
-                    e.stopPropagation()
-                    toggleSelect('edgeIds', edge.id, e.shiftKey || e.ctrlKey || e.metaKey)
-                  }}
-                  onDoubleClick={openEditor}
+                  key={h.nodes.join()}
+                  className="hull"
+                  color={h.color}
+                  d={hullPath(convexHull(h.nodes.map(pos)))}
                 />
-                {look?.pipe && <path className="pipe" d={shape.d} strokeWidth={look.pipe.width} />}
-                {look?.pipe && look.pipe.fill > 0 && (
-                  <path className="water" d={shape.d} strokeWidth={look.pipe.width * look.pipe.fill} />
-                )}
-                <path
-                  className="edge"
-                  d={shape.d}
-                  markerEnd={graph.directed ? `url(#${markerId})` : undefined}
+              ))}
+              {graph.edges.map((edge) => {
+                const curve = curvatures.get(edge.id) ?? 0
+                const shape =
+                  edge.from === edge.to
+                    ? loopGeometry(pos(edge.from), curve)
+                    : edgeGeometry(pos(edge.from), pos(edge.to), { directed: graph.directed, curve })
+                const selected = selectedEdges.has(edge.id)
+                const look = overlay?.edges.get(edge.id)
+                const cls = ['edge-group', ...(look?.cls ?? [])]
+                if (selected) cls.push('is-selected')
+                const openEditor = (e: React.MouseEvent) => {
+                  e.stopPropagation()
+                  setEditing({ kind: 'edge', id: edge.id, value: formatNumber(edge.weight ?? 1) })
+                }
+                return (
+                  <g key={edge.id} className={cls.join(' ')}>
+                    <path
+                      className="edge-hit"
+                      d={shape.d}
+                      onPointerDown={(e) => {
+                        e.stopPropagation()
+                        toggleSelect('edgeIds', edge.id, e.shiftKey || e.ctrlKey || e.metaKey)
+                      }}
+                      onDoubleClick={openEditor}
+                    />
+                    {look?.pipe && <path className="pipe" d={shape.d} strokeWidth={look.pipe.width} />}
+                    {look?.pipe && look.pipe.fill > 0 && (
+                      <path className="water" d={shape.d} strokeWidth={look.pipe.width * look.pipe.fill} />
+                    )}
+                    <path
+                      className="edge"
+                      d={shape.d}
+                      markerEnd={graph.directed ? `url(#${markerId})` : undefined}
+                    />
+                    {(graph.weighted || look?.label) && (
+                      <text
+                        className="edge-label"
+                        x={shape.label.x}
+                        y={shape.label.y}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onDoubleClick={openEditor}
+                      >
+                        {look?.label ?? formatNumber(edge.weight ?? 1)}
+                      </text>
+                    )}
+                  </g>
+                )
+              })}
+
+              {overlay?.flows.map(({ edge: id, from }, k) => {
+                const edge = graph.edges.find((e) => e.id === id)
+                if (!edge || edge.from === edge.to) return null
+                const back = from !== edge.from
+                const curve = curvatures.get(id) ?? 0
+                const shape = edgeGeometry(pos(from), pos(back ? edge.from : edge.to), {
+                  directed: false,
+                  curve: back ? -curve : curve,
+                })
+                return <path key={`${id}-${k}`} className="flow-path" d={shape.d} />
+              })}
+
+              {drag?.kind === 'edge' && (
+                <line
+                  className="edge-preview"
+                  x1={pos(drag.from).x}
+                  y1={pos(drag.from).y}
+                  x2={drag.x}
+                  y2={drag.y}
                 />
-                {(graph.weighted || look?.label) && (
-                  <text
-                    className="edge-label"
-                    x={shape.label.x}
-                    y={shape.label.y}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onDoubleClick={openEditor}
+              )}
+
+              {graph.nodes.map((n) => {
+                const p = pos(n.id)
+                const cls = ['node']
+                if (selectedNodes.has(n.id)) cls.push('is-selected')
+                if (pending === n.id) cls.push('is-pending')
+                const look = overlay?.nodes.get(n.id)
+                if (look) cls.push(...look.cls)
+                return (
+                  <g
+                    key={n.id}
+                    className={cls.join(' ')}
+                    style={{ '--heat': look?.heat } as CSSProperties}
+                    onPointerDown={(e) => onNodeDown(e, n.id)}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation()
+                      editNode(n.id)
+                    }}
                   >
-                    {look?.label ?? formatNumber(edge.weight ?? 1)}
-                  </text>
-                )}
-              </g>
-            )
-          })}
+                    <circle cx={p.x} cy={p.y} r={NODE_RADIUS} />
+                    <text x={p.x} y={p.y}>
+                      {n.label}
+                    </text>
+                    {look?.badge !== undefined && (
+                      <text key={look.badge} className="node-badge" x={p.x} y={p.y + NODE_RADIUS + 14}>
+                        {look.badge}
+                      </text>
+                    )}
+                    {nodeTags.has(n.id) && (
+                      <text className="node-tag" x={p.x} y={p.y - NODE_RADIUS - 8}>
+                        {nodeTags.get(n.id)!.join(' · ')}
+                      </text>
+                    )}
+                  </g>
+                )
+              })}
+            </g>
+          </svg>
 
-          {overlay?.flows.map(({ edge: id, from }, k) => {
-            const edge = graph.edges.find((e) => e.id === id)
-            if (!edge || edge.from === edge.to) return null
-            const back = from !== edge.from
-            const curve = curvatures.get(id) ?? 0
-            const shape = edgeGeometry(pos(from), pos(back ? edge.from : edge.to), {
-              directed: false,
-              curve: back ? -curve : curve,
-            })
-            return <path key={`${id}-${k}`} className="flow-path" d={shape.d} />
-          })}
-
-          {drag?.kind === 'edge' && (
-            <line
-              className="edge-preview"
-              x1={pos(drag.from).x}
-              y1={pos(drag.from).y}
-              x2={drag.x}
-              y2={drag.y}
-            />
+          {graph.nodes.length === 0 && (
+            <p className="canvas-empty">
+              Bấm đúp vào chỗ trống để thêm đỉnh đầu tiên, hoặc chọn một cách nhập ở cột bên trái.
+            </p>
           )}
 
-          {graph.nodes.map((n) => {
-            const p = pos(n.id)
-            const cls = ['node']
-            if (selectedNodes.has(n.id)) cls.push('is-selected')
-            if (pending === n.id) cls.push('is-pending')
-            const look = overlay?.nodes.get(n.id)
-            if (look) cls.push(...look.cls)
-            return (
-              <g
-                key={n.id}
-                className={cls.join(' ')}
-                style={{ '--heat': look?.heat } as CSSProperties}
-                onPointerDown={(e) => onNodeDown(e, n.id)}
-                onDoubleClick={(e) => {
-                  e.stopPropagation()
-                  editNode(n.id)
+          {editing && editorAnchor && (
+            <div className="inline-editor" style={{ left: editorAnchor.x, top: editorAnchor.y }}>
+              <input
+                autoFocus
+                aria-label={editing.kind === 'node' ? 'Tên đỉnh' : 'Trọng số cạnh'}
+                inputMode={editing.kind === 'edge' ? 'decimal' : 'text'}
+                value={editing.value}
+                aria-invalid={editing.error ? true : undefined}
+                onChange={(e) => setEditing({ ...editing, value: e.target.value, error: undefined })}
+                onFocus={(e) => e.target.select()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') saveEditing()
+                  if (e.key === 'Escape') setEditing(null)
                 }}
-              >
-                <circle cx={p.x} cy={p.y} r={NODE_RADIUS} />
-                <text x={p.x} y={p.y}>
-                  {n.label}
-                </text>
-                {look?.badge !== undefined && (
-                  <text key={look.badge} className="node-badge" x={p.x} y={p.y + NODE_RADIUS + 14}>
-                    {look.badge}
-                  </text>
-                )}
-                {nodeTags.has(n.id) && (
-                  <text className="node-tag" x={p.x} y={p.y - NODE_RADIUS - 8}>
-                    {nodeTags.get(n.id)!.join(' · ')}
-                  </text>
-                )}
-              </g>
-            )
-          })}
-        </g>
-      </svg>
-
-      {graph.nodes.length === 0 && (
-        <p className="canvas-empty">
-          Bấm đúp vào chỗ trống để thêm đỉnh đầu tiên, hoặc chọn một cách nhập ở cột bên trái.
-        </p>
-      )}
-
-      {editing && editorAnchor && (
-        <div className="inline-editor" style={{ left: editorAnchor.x, top: editorAnchor.y }}>
-          <input
-            autoFocus
-            aria-label={editing.kind === 'node' ? 'Tên đỉnh' : 'Trọng số cạnh'}
-            inputMode={editing.kind === 'edge' ? 'decimal' : 'text'}
-            value={editing.value}
-            aria-invalid={editing.error ? true : undefined}
-            onChange={(e) => setEditing({ ...editing, value: e.target.value, error: undefined })}
-            onFocus={(e) => e.target.select()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') saveEditing()
-              if (e.key === 'Escape') setEditing(null)
-            }}
-            onBlur={saveEditing}
-          />
-          {editing.error && <p role="alert">{editing.error}</p>}
+                onBlur={saveEditing}
+              />
+              {editing.error && <p role="alert">{editing.error}</p>}
+            </div>
+          )}
         </div>
-      )}
+        {split && (
+          <ResidualView
+            graph={graph}
+            result={flowResult}
+            frame={frame}
+            overlay={overlay}
+            pos={pos}
+            transform={transform}
+          />
+        )}
+      </div>
 
       <div className="canvas-footer">
-        {frame ? <PlayerBar /> : <p className="canvas-hint">{hint}</p>}
+        {frame ? (
+          <PlayerBar>
+            {flowResult && (
+              <button type="button" className="topbar-button" onClick={() => setShowResidual(!showResidual)}>
+                {showResidual ? 'Ẩn đồ thị dư' : 'Hiện đồ thị dư'}
+              </button>
+            )}
+          </PlayerBar>
+        ) : (
+          <p className="canvas-hint">{hint}</p>
+        )}
         {!frame && warnings.length > 0 && (
           <ul className="canvas-warnings" aria-label="Cảnh báo về đồ thị">
             {warnings.map((w) => (
