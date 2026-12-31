@@ -89,3 +89,24 @@ export function loopGeometry(p: Point, index: number): EdgeShape {
   )} ${r1(ex)} ${r1(ey)}`
   return { d, label: { x: r1(p.x), y: r1(p.y - NODE_RADIUS - size * 0.95) } }
 }
+
+/** Bao lồi (thuật toán chuỗi đơn điệu), dùng để khoanh vùng một thành phần liên thông mạnh. */
+export function convexHull(points: Point[]): Point[] {
+  const ps = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+  if (ps.length < 3) return ps
+  const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+  const half = (list: Point[]) => {
+    const out: Point[] = []
+    for (const p of list) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop()
+      out.push(p)
+    }
+    out.pop()
+    return out
+  }
+  return [...half(ps), ...half([...ps].reverse())]
+}
+
+/** Đường khép kín qua các điểm của bao lồi; vẽ với nét dày bo tròn để có lề quanh đỉnh. */
+export const hullPath = (points: Point[]) =>
+  points.map((p, k) => `${k === 0 ? 'M' : 'L'}${r1(p.x)} ${r1(p.y)}`).join('') + 'Z'

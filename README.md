@@ -1,6 +1,6 @@
 # Graph Input Lab
 
-Web app để nhập đồ thị theo nhiều cách (vẽ tay, văn bản, ma trận kề, danh sách kề, import file, sinh mẫu), rồi chạy 3 thuật toán: Dijkstra, luồng cực đại, Tarjan. Backend lưu đồ thị để chia sẻ bằng link ngắn, lưu cache kết quả thuật toán, và cho người dùng đăng nhập để lưu nhiều đồ thị thành các trang (tự lưu khi sửa).
+Web app để nhập đồ thị theo nhiều cách (vẽ tay, văn bản, ma trận kề, danh sách kề, import file, sinh mẫu), rồi chạy 3 thuật toán: Dijkstra, luồng cực đại, Tarjan, và xem lại từng bước bằng trình phát (mã giả, lời giải thích, hình động riêng cho từng thuật toán). Backend lưu đồ thị để chia sẻ bằng link ngắn, lưu cache kết quả thuật toán, và cho người dùng đăng nhập để lưu nhiều đồ thị thành các trang (tự lưu khi sửa).
 
 Lộ trình chi tiết: [ROADMAP.md](ROADMAP.md)
 

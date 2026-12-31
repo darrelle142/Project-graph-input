@@ -1,12 +1,13 @@
 // Mục tiêu chặng 3: chọn thuật toán, nhập tham số (cả bằng cách bấm đỉnh trên canvas), chạy và xem kết quả.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useShortcuts } from '../app/useShortcuts.ts'
 import { parseEdgeList } from '../core/formats/edgeList.ts'
 import { addNode } from '../core/operations.ts'
 import { GraphCanvas } from '../input/canvas/GraphCanvas.tsx'
 import { createGraphStore, type GraphStore } from '../store/graphStore.ts'
 import { GraphStoreProvider } from '../store/GraphStoreProvider.tsx'
+import { STEP_MS } from '../player/PlayerBar.tsx'
 import { AlgorithmPanel } from './AlgorithmPanel.tsx'
 
 afterEach(cleanup)
@@ -93,5 +94,54 @@ describe('bảng thuật toán', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Chọn trên canvas' })[0])
     act(() => void fireEvent.keyDown(window, { key: 'Escape' }))
     expect(store.getState().picking).toBeNull()
+  })
+})
+
+describe('trình phát từng bước', () => {
+  it('mở từ kết quả, tua bằng nút và phím, tô mã giả và canvas, đóng lại', async () => {
+    const store = setup('A B 4\nA C 1\nC B 2', true)
+    fireEvent.click(screen.getByRole('button', { name: 'Chạy Dijkstra' }))
+    const region = await result()
+    fireEvent.click(within(region).getByRole('button', { name: /Xem từng bước/ }))
+    const bar = screen.getByRole('region', { name: 'Trình phát từng bước' })
+    fireEvent.click(within(bar).getByRole('button', { name: 'Tạm dừng' }))
+    expect(within(bar).getByText(/Chưa chạy bước nào/)).toBeInTheDocument()
+
+    fireEvent.click(within(bar).getByRole('button', { name: 'Tới một bước' }))
+    expect(within(bar).getByText(/Bắt đầu từ A/)).toBeInTheDocument()
+    const panel = screen.getByRole('region', { name: 'Diễn biến thuật toán' })
+    expect(within(panel).getByText(/Đưa s vào hàng đợi/)).toHaveAttribute('aria-current', 'step')
+
+    act(() => void fireEvent.keyDown(window, { key: 'ArrowRight' }))
+    expect(within(bar).getByText(/Chốt A/)).toBeInTheDocument()
+    expect(screen.getByText('A', { selector: 'text' }).closest('g')).toHaveClass('is-settled')
+    expect(screen.getAllByText('0', { selector: '.node-badge' })).toHaveLength(1)
+
+    act(() => void fireEvent.keyDown(window, { key: 'ArrowLeft' }))
+    expect(store.getState().player?.step).toBe(1)
+    act(() => void fireEvent.keyDown(window, { key: ' ' }))
+    expect(store.getState().player?.playing).toBe(true)
+
+    fireEvent.change(within(bar).getByLabelText('Tua tới bước'), { target: { value: '999' } })
+    expect(within(bar).getByText(/Xong: tới được 3\/3 đỉnh/)).toBeInTheDocument()
+    fireEvent.change(within(bar).getByLabelText('Tốc độ phát'), { target: { value: '4' } })
+    expect(store.getState().speed).toBe(4)
+
+    fireEvent.click(within(bar).getByRole('button', { name: 'Đóng trình phát' }))
+    expect(screen.queryByRole('region', { name: 'Trình phát từng bước' })).toBeNull()
+    expect(screen.getByText(/Bấm đúp vào chỗ trống/)).toBeInTheDocument()
+  })
+
+  it('đang phát thì tự sang bước tiếp theo', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const store = setup('A B 4\nA C 1\nC B 2', true)
+      fireEvent.click(screen.getByRole('button', { name: 'Chạy Dijkstra' }))
+      fireEvent.click(within(await result()).getByRole('button', { name: /Xem từng bước/ }))
+      await act(() => vi.advanceTimersByTimeAsync(STEP_MS * 2 + 10))
+      expect(store.getState().player?.step).toBe(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

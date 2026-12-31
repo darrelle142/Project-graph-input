@@ -1,4 +1,4 @@
-// Kết quả cuối cùng của một lần chạy, dạng chữ và bảng. Hoạt ảnh từng bước để dành cho trình phát.
+// Kết quả cuối cùng của một lần chạy, dạng chữ và bảng. Diễn biến từng bước nằm ở src/player/.
 import type { DijkstraResult } from '../algorithms/dijkstra.ts'
 import type { MaxFlowResult } from '../algorithms/maxFlow.ts'
 import type { BridgesResult, SccResult } from '../algorithms/tarjan.ts'
@@ -176,10 +176,6 @@ export function ResultView({ run }: { run: AlgorithmRunState }) {
       {r.kind === 'max-flow' && <MaxFlow g={g} r={r} names={names} />}
       {r.kind === 'tarjan-scc' && <Scc r={r} names={names} />}
       {r.kind === 'tarjan-bridges' && <Bridges g={g} r={r} names={names} />}
-      <p className="hint">
-        Đã ghi lại {run.events.length.toLocaleString('vi-VN')} bước để phát lại; trình phát từng bước sẽ có ở
-        bản sau.
-      </p>
     </>
   )
 }

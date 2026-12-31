@@ -10,6 +10,9 @@ import {
 import { runWithCache, type RunSource } from '../api/client.ts'
 import type { Graph } from '../core/types.ts'
 import { canRun } from '../core/validation.ts'
+import { PlayerPanel } from '../player/PlayerPanel.tsx'
+import { stepEnds } from '../player/steps.ts'
+import { structureOf } from '../store/graphStore.ts'
 import { useGraph, useGraphStore, useGraphStoreApi } from '../store/hooks.ts'
 import { ResultView } from './ResultView.tsx'
 
@@ -95,6 +98,7 @@ export function AlgorithmPanel() {
   const key = useGraphStore((s) => s.algorithm)
   const stored = useGraphStore((s) => s.params[s.algorithm])
   const run = useGraphStore((s) => s.run)
+  const playing = useGraphStore((s) => s.player !== null)
   const [status, setStatus] = useState<{ loading: boolean; error?: string }>({ loading: false })
 
   const info = algorithmInfo(key)
@@ -114,7 +118,9 @@ export function AlgorithmPanel() {
   }
 
   const shown = run && run.key === key ? run : null
-  const stale = shown !== null && (shown.graph !== graph || !sameParams(shown.params, values))
+  // Kéo đỉnh không làm kết quả cũ đi: chỉ so phần đồ thị mà thuật toán đọc.
+  const stale =
+    shown !== null && (structureOf(shown.graph) !== structureOf(graph) || !sameParams(shown.params, values))
 
   return (
     <div className="algo-panel">
@@ -174,6 +180,12 @@ export function AlgorithmPanel() {
             <p className="notice">Đồ thị hoặc tham số đã đổi sau lần chạy này. Bấm chạy lại để cập nhật.</p>
           )}
           {shown.source && <SourceBadge source={shown.source} ms={shown.ms ?? 0} />}
+          {!stale && !playing && (
+            <button type="button" className="secondary play-button" onClick={api.getState().openPlayer}>
+              ▶ Xem từng bước ({stepEnds(shown.events).length - 1} bước)
+            </button>
+          )}
+          {playing && <PlayerPanel />}
           <ResultView run={shown} />
         </section>
       )}

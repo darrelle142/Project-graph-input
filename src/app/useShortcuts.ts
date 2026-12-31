@@ -15,6 +15,19 @@ export function useShortcuts(store: GraphStore) {
       const s = store.getState()
       const mod = e.ctrlKey || e.metaKey
       const key = e.key.toLowerCase()
+      // Trình phát đang mở: Space phát/dừng, mũi tên lùi/tới một bước.
+      if (s.player && !mod && !e.altKey) {
+        const { step, playing } = s.player
+        if (key === ' ' && !(e.target instanceof HTMLButtonElement)) {
+          s.setPlaying(!playing)
+          return e.preventDefault()
+        }
+        if (key === 'arrowleft' || key === 'arrowright') {
+          s.setPlaying(false)
+          store.getState().setStep(step + (key === 'arrowleft' ? -1 : 1))
+          return e.preventDefault()
+        }
+      }
       if (mod && key === 'z' && !e.shiftKey) s.undo()
       else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) s.redo()
       else if (mod || e.altKey) return

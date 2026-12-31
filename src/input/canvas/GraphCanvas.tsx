@@ -1,5 +1,13 @@
 // Cách nhập 2.1: vẽ trực tiếp trên canvas.
-import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { algorithmInfo, resolveParams } from '../../algorithms/registry.ts'
 import { analyzeGraph } from '../../core/analysis.ts'
 import { formatNumber } from '../../core/formats/shared.ts'
@@ -15,8 +23,19 @@ import {
   updateNode,
 } from '../../core/operations.ts'
 import { GraphError, type EdgeId, type Graph, type NodeId } from '../../core/types.ts'
+import { PlayerBar } from '../../player/PlayerBar.tsx'
+import { usePlayerFrame } from '../../player/usePlayerFrame.ts'
 import { useGraph, useGraphStore, useGraphStoreApi } from '../../store/hooks.ts'
-import { edgeCurvatures, edgeGeometry, loopGeometry, NODE_RADIUS, type Point } from '../../viz/geometry.ts'
+import {
+  convexHull,
+  edgeCurvatures,
+  edgeGeometry,
+  hullPath,
+  loopGeometry,
+  NODE_RADIUS,
+  type Point,
+} from '../../viz/geometry.ts'
+import { buildOverlay } from '../../viz/overlay.ts'
 import { CanvasToolbar } from './CanvasToolbar.tsx'
 
 type Drag =
@@ -134,6 +153,18 @@ export function GraphCanvas() {
     return tags
   }, [algorithm, graph, algoParams])
   const warnings = useMemo(() => analyzeGraph(graph), [graph])
+
+  // Trình phát đang mở: tô canvas theo trạng thái thuật toán ở bước hiện tại.
+  // Các trường của frame lấy từ bộ nhớ đệm của frameAt nên chỉ đổi khi đổi bước.
+  const frame = usePlayerFrame()
+  const { run: playRun, state: playState, current, last } = frame ?? {}
+  const overlay = useMemo(
+    () =>
+      playRun && playState && current
+        ? buildOverlay(playRun.graph, playRun.result, playState, current, last ?? false)
+        : null,
+    [playRun, playState, current, last],
+  )
   const selectedNodes = new Set(selection.nodeIds)
   const selectedEdges = new Set(selection.edgeIds)
 
@@ -334,6 +365,13 @@ export function GraphCanvas() {
           </marker>
         </defs>
         <g transform={`translate(${r1(view.x)} ${r1(view.y)}) scale(${view.k})`}>
+          {overlay?.hulls.map((h) => (
+            <path
+              key={h.nodes.join()}
+              className={`hull hull--${h.color}`}
+              d={hullPath(convexHull(h.nodes.map(pos)))}
+            />
+          ))}
           {graph.edges.map((edge) => {
             const curve = curvatures.get(edge.id) ?? 0
             const shape =
@@ -341,12 +379,18 @@ export function GraphCanvas() {
                 ? loopGeometry(pos(edge.from), curve)
                 : edgeGeometry(pos(edge.from), pos(edge.to), { directed: graph.directed, curve })
             const selected = selectedEdges.has(edge.id)
+            const look = overlay?.edges.get(edge.id)
             const openEditor = (e: React.MouseEvent) => {
               e.stopPropagation()
               setEditing({ kind: 'edge', id: edge.id, value: formatNumber(edge.weight ?? 1) })
             }
             return (
-              <g key={edge.id} className={selected ? 'edge-group is-selected' : 'edge-group'}>
+              <g
+                key={edge.id}
+                className={['edge-group', selected ? 'is-selected' : '', ...(look?.cls ?? [])]
+                  .join(' ')
+                  .trim()}
+              >
                 <path
                   className="edge-hit"
                   d={shape.d}
@@ -356,12 +400,16 @@ export function GraphCanvas() {
                   }}
                   onDoubleClick={openEditor}
                 />
+                {look?.pipe && <path className="pipe" d={shape.d} strokeWidth={look.pipe.width} />}
+                {look?.pipe && look.pipe.fill > 0 && (
+                  <path className="water" d={shape.d} strokeWidth={look.pipe.width * look.pipe.fill} />
+                )}
                 <path
                   className="edge"
                   d={shape.d}
                   markerEnd={graph.directed ? `url(#${markerId})` : undefined}
                 />
-                {graph.weighted && (
+                {(graph.weighted || look?.label) && (
                   <text
                     className="edge-label"
                     x={shape.label.x}
@@ -369,11 +417,22 @@ export function GraphCanvas() {
                     onPointerDown={(e) => e.stopPropagation()}
                     onDoubleClick={openEditor}
                   >
-                    {formatNumber(edge.weight ?? 1)}
+                    {look?.label ?? formatNumber(edge.weight ?? 1)}
                   </text>
                 )}
               </g>
             )
+          })}
+
+          {overlay?.flows.map(({ edge: id, from }, k) => {
+            const edge = graph.edges.find((e) => e.id === id)
+            if (!edge || edge.from === edge.to) return null
+            const back = from !== edge.from
+            const curve = curvatures.get(id) ?? 0
+            const shape = back
+              ? edgeGeometry(pos(edge.to), pos(edge.from), { directed: false, curve: -curve })
+              : edgeGeometry(pos(edge.from), pos(edge.to), { directed: false, curve })
+            return <path key={`${id}-${k}`} className="flow-path" d={shape.d} />
           })}
 
           {drag?.kind === 'edge' && (
@@ -391,10 +450,13 @@ export function GraphCanvas() {
             const cls = ['node']
             if (selectedNodes.has(n.id)) cls.push('is-selected')
             if (pending === n.id) cls.push('is-pending')
+            const look = overlay?.nodes.get(n.id)
+            if (look) cls.push(...look.cls)
             return (
               <g
                 key={n.id}
                 className={cls.join(' ')}
+                style={look?.heat === undefined ? undefined : ({ '--heat': look.heat } as CSSProperties)}
                 onPointerDown={(e) => onNodeDown(e, n.id)}
                 onDoubleClick={(e) => {
                   e.stopPropagation()
@@ -405,6 +467,11 @@ export function GraphCanvas() {
                 <text x={p.x} y={p.y}>
                   {n.label}
                 </text>
+                {look?.badge !== undefined && (
+                  <text key={look.badge} className="node-badge" x={p.x} y={p.y + NODE_RADIUS + 14}>
+                    {look.badge}
+                  </text>
+                )}
                 {nodeTags.has(n.id) && (
                   <text className="node-tag" x={p.x} y={p.y - NODE_RADIUS - 8}>
                     {nodeTags.get(n.id)!.join(' · ')}
@@ -443,8 +510,8 @@ export function GraphCanvas() {
       )}
 
       <div className="canvas-footer">
-        <p className="canvas-hint">{hint}</p>
-        {warnings.length > 0 && (
+        {frame ? <PlayerBar /> : <p className="canvas-hint">{hint}</p>}
+        {!frame && warnings.length > 0 && (
           <ul className="canvas-warnings" aria-label="Cảnh báo về đồ thị">
             {warnings.map((w) => (
               <li key={w.kind}>{w.message}</li>
