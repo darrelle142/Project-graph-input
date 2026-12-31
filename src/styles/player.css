@@ -19,7 +19,7 @@
     opacity 0.3s;
 }
 
-/* Nhãn phụ dưới đỉnh: khoảng cách hoặc index/low. Đổi giá trị thì lật như bảng giờ tàu. */
+/* Nhãn phụ dưới đỉnh: khoảng cách hoặc num/low. Đổi giá trị thì lật như bảng giờ tàu. */
 .node .node-badge {
   font-size: 12px;
   font-weight: 700;
@@ -180,6 +180,13 @@
   font-size: var(--fs-sm);
   font-weight: 600;
   pointer-events: none;
+}
+
+/* Canvas hẹp thì thanh công cụ xuống hai dòng */
+@container (max-width: 590px) {
+  .canvas-panes.is-playing {
+    padding-top: 5.5rem;
+  }
 }
 
 @container (max-aspect-ratio: 2/3) {
@@ -382,12 +389,6 @@
   margin: 0.5rem 0 0.75rem;
 }
 
-.player-panel {
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--grid);
-}
-
 .pseudocode {
   margin: 0 0 0.75rem;
   padding: 0.5rem 0 0.5rem 2rem;
@@ -414,32 +415,6 @@
   font-weight: 600;
 }
 
-.dist-bars {
-  display: grid;
-  gap: 3px;
-  margin: 0 0 0.5rem;
-  padding: 0;
-  list-style: none;
-  font-size: var(--fs-xs);
-}
-
-.dist-bars li {
-  display: grid;
-  grid-template-columns: 3rem 1fr 2.5rem;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.dist-bars li > span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dist-bars li > span:last-child {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 .dist-bar {
   display: block;
   min-width: 2px;
@@ -449,7 +424,7 @@
   transition: width 0.3s;
 }
 
-.dist-bars li.is-settled .dist-bar {
+.dist-bar.is-settled {
   background: var(--heat-hot);
 }
 

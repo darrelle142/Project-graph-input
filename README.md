@@ -29,7 +29,7 @@ Không chạy backend thì app vẫn dùng được: thuật toán chạy trong 
 
 | Phần | Thư mục | Làm gì |
 |---|---|---|
-| Frontend | `src/` | React 19 + TypeScript + Vite, 6 cách nhập, cột thuật toán |
+| Frontend | `src/` | React 19 + TypeScript + Vite, 6 cách nhập, cửa sổ thuật toán |
 | Backend | `server/` | `node:http`: API thuật toán, link chia sẻ, tài khoản và trang; phục vụ luôn bản build trong `dist/` |
 | Cơ sở dữ liệu | `server/data/app.db` | SQLite: `graphs` (link chia sẻ), `results` (cache kết quả), `users`, `sessions`, `pages` |
 | Dùng chung | `src/algorithms/`, `src/core/`, `src/api/wire.ts` | Thuật toán, parser, khóa cache: backend import thẳng từ frontend |

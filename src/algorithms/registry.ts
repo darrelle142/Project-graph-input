@@ -22,11 +22,6 @@ export type ParamSpec =
     }
   | { key: 'mode'; kind: 'choice'; label: string; options: { value: string; label: string }[] }
 
-export interface PreparedRun {
-  pseudocode: string[]
-  run: AlgorithmRun<AlgorithmResult>
-}
-
 export interface AlgorithmInfo {
   key: AlgorithmKey
   name: string
@@ -37,7 +32,9 @@ export interface AlgorithmInfo {
   /** Giá trị mặc định hợp lý cho đồ thị hiện tại. */
   defaults: (g: Graph) => ParamValues
   validate: (g: Graph, v: ParamValues) => ValidationIssue[]
-  load: () => Promise<(g: Graph, v: ParamValues) => PreparedRun>
+  /** Loại kết quả sẽ có; Tarjan cho SCC hoặc cầu và khớp tùy đồ thị. */
+  kind: (g: Graph, v: ParamValues) => AlgorithmResult['kind']
+  load: () => Promise<(g: Graph, v: ParamValues) => AlgorithmRun<AlgorithmResult>>
 }
 
 const byLabel = (g: Graph, ...labels: string[]) => g.nodes.find((n) => labels.includes(n.label))?.id
@@ -57,11 +54,9 @@ export const ALGORITHMS: AlgorithmInfo[] = [
     ],
     defaults: (g) => ({ source: g.nodes[0]?.id }),
     validate: (g, v) => validateForAlgorithm(g, 'dijkstra', { source: v.source, target: v.target }),
+    kind: () => 'dijkstra',
     load: () =>
-      import('./dijkstra.ts').then((m) => (g, v) => ({
-        pseudocode: m.PSEUDOCODE,
-        run: m.dijkstra(g, { source: v.source!, target: v.target }),
-      })),
+      import('./dijkstra.ts').then((m) => (g, v) => m.dijkstra(g, { source: v.source!, target: v.target })),
   },
   {
     key: 'max-flow',
@@ -77,11 +72,11 @@ export const ALGORITHMS: AlgorithmInfo[] = [
       target: byLabel(g, 't', 'T') ?? g.nodes[g.nodes.length - 1]?.id,
     }),
     validate: (g, v) => validateForAlgorithm(g, 'max-flow', { source: v.source, target: v.target }),
+    kind: () => 'max-flow',
     load: () =>
-      import('./maxFlow.ts').then((m) => (g, v) => ({
-        pseudocode: m.PSEUDOCODE,
-        run: m.edmondsKarp(g, { source: v.source!, target: v.target! }),
-      })),
+      import('./maxFlow.ts').then(
+        (m) => (g, v) => m.edmondsKarp(g, { source: v.source!, target: v.target! }),
+      ),
   },
   {
     key: 'tarjan',
@@ -106,15 +101,14 @@ export const ALGORITHMS: AlgorithmInfo[] = [
       validateForAlgorithm(g, tarjanMode(g, v) === 'scc' ? 'tarjan-scc' : 'tarjan-bridges', {
         source: v.source,
       }),
+    kind: (g, v) => `tarjan-${tarjanMode(g, v)}`,
     load: () =>
-      import('./tarjan.ts').then((m) => (g, v) => {
-        const mode = tarjanMode(g, v)
-        return {
-          pseudocode: m.PSEUDOCODE[mode],
-          run:
-            mode === 'scc' ? m.tarjanScc(g, { source: v.source }) : m.tarjanBridges(g, { source: v.source }),
-        }
-      }),
+      import('./tarjan.ts').then(
+        (m) => (g, v) =>
+          tarjanMode(g, v) === 'scc'
+            ? m.tarjanScc(g, { source: v.source })
+            : m.tarjanBridges(g, { source: v.source }),
+      ),
   },
 ]
 
@@ -137,7 +131,6 @@ export function resolveParams(info: AlgorithmInfo, g: Graph, values: ParamValues
 }
 
 export interface Execution {
-  pseudocode: string[]
   events: TraceEvent[]
   result: AlgorithmResult
 }
@@ -145,6 +138,5 @@ export interface Execution {
 /** Tải mã thuật toán và chạy hết. Dùng chung cho trình duyệt và server. */
 export async function executeAlgorithm(g: Graph, key: AlgorithmKey, params: ParamValues): Promise<Execution> {
   const prepare = await algorithmInfo(key).load()
-  const { pseudocode, run } = prepare(g, params)
-  return { pseudocode, ...runAlgorithm(run) }
+  return runAlgorithm(prepare(g, params))
 }

@@ -4,19 +4,6 @@ import type { EdgeId, Graph, GraphEdge, NodeId } from '../core/types.ts'
 import { MinHeap } from './heap.ts'
 import { namer, num, type AlgorithmRun } from './trace.ts'
 
-export const PSEUDOCODE = [
-  'dist[s] ← 0; dist của mọi đỉnh khác ← ∞',
-  'Đưa s vào hàng đợi ưu tiên Q',
-  'Trong khi Q chưa rỗng:',
-  '    Lấy ra u có dist nhỏ nhất trong Q',
-  '    Nếu u đã chốt rồi thì bỏ qua',
-  '    Chốt dist[u]; nếu u là đỉnh đích thì dừng',
-  '    Với mỗi cạnh u → v có trọng số w:',
-  '        Nếu dist[u] + w < dist[v]:',
-  '            dist[v] ← dist[u] + w; prev[v] ← cạnh u → v',
-  '            Đưa v vào Q',
-]
-
 export interface DijkstraParams {
   source: NodeId
   target?: NodeId

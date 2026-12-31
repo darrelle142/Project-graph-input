@@ -33,7 +33,7 @@ export interface Frame {
 
 let memo: { events: TraceEvent[]; step: number; frame: Frame } | null = null
 
-/** Trạng thái tại bước `step`. Canvas và cột phải cùng hỏi một bước nên giữ lại kết quả gần nhất. */
+/** Trạng thái tại bước `step`. Canvas và cửa sổ thuật toán cùng hỏi một bước nên giữ lại kết quả gần nhất. */
 export function frameAt(events: TraceEvent[], step: number): Frame {
   if (memo && memo.events === events && memo.step === step) return memo.frame
   const ends = stepEnds(events)

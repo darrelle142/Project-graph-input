@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { graphSummary } from '../core/analysis.ts'
 import { AdjacencyEditor } from '../input/adjacency/AdjacencyEditor.tsx'
 import { GraphCanvas } from '../input/canvas/GraphCanvas.tsx'
@@ -6,7 +6,9 @@ import { GeneratorPanel } from '../input/generator/GeneratorPanel.tsx'
 import { ImportPanel } from '../input/import/ImportPanel.tsx'
 import { DrawHelp, InputPanel, type InputMethod } from '../input/InputPanel.tsx'
 import { MatrixEditor } from '../input/matrix/MatrixEditor.tsx'
-import { AlgorithmPanel } from '../panel/AlgorithmPanel.tsx'
+import { AlgorithmMenu } from '../panel/AlgorithmMenu.tsx'
+import { AlgorithmWindow } from '../panel/AlgorithmWindow.tsx'
+import type { WindowSize } from '../panel/ResizeHandle.tsx'
 import { GraphStoreProvider } from '../store/GraphStoreProvider.tsx'
 import { useGraph } from '../store/hooks.ts'
 import { decodeGraph, graphParamFromHash, saveGraph } from '../store/persistence.ts'
@@ -46,6 +48,8 @@ export default function App() {
   const [workspace] = useState(() => createWorkspace(store))
   // Có đăng nhập thì bố cục thêm cột trang bên trái.
   const hasPages = useStore(workspace.store, (s) => Boolean(s.user))
+  const algorithmOpen = useStore(store, (s) => s.algorithmOpen)
+  const [algoSize, setAlgoSize] = useState<WindowSize>({ w: 360, h: null })
   const { theme, toggleTheme } = useTheme()
   useShortcuts(store)
 
@@ -90,7 +94,15 @@ export default function App() {
 
   return (
     <GraphStoreProvider store={store}>
-      <div className={hasPages ? 'app app--pages' : 'app'}>
+      <div
+        className={['app', hasPages && 'app--pages', algorithmOpen && 'app--algo'].filter(Boolean).join(' ')}
+        style={
+          {
+            '--algo-w': `${algoSize.w}px`,
+            '--algo-h': algoSize.h === null ? '100%' : `${algoSize.h}px`,
+          } as CSSProperties
+        }
+      >
         <header className="topbar">
           <h1 className="brand">
             <BrandMark />
@@ -98,6 +110,7 @@ export default function App() {
           </h1>
           <PageTitle ws={workspace} />
           <GraphStatus />
+          <AlgorithmMenu />
           <div className="topbar-actions">
             <ServerBadge />
             <ShareButton />
@@ -113,10 +126,7 @@ export default function App() {
           <GraphCanvas />
         </main>
 
-        <aside className="panel panel--algo" aria-labelledby="algo-heading">
-          <h2 id="algo-heading">Thuật toán</h2>
-          <AlgorithmPanel />
-        </aside>
+        {algorithmOpen && <AlgorithmWindow onResize={(size) => setAlgoSize((s) => ({ ...s, ...size }))} />}
       </div>
       <Toaster />
     </GraphStoreProvider>

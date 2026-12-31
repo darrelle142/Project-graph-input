@@ -24,21 +24,28 @@ button {
 }
 
 .app {
+  /* Chưa mở cửa sổ thuật toán, chưa đăng nhập: hai cột đó rộng bằng 0. */
+  --col-pages: 0;
+  --col-algo: 0;
   display: grid;
-  grid-template-columns: var(--panel-left) 1fr var(--panel-right);
-  grid-template-rows: auto 1fr;
-  grid-template-areas:
-    'top top top'
-    'input canvas algo';
-  height: 100dvh;
-}
-
-/* Đã đăng nhập: thêm cột trang bên trái */
-.app--pages {
-  grid-template-columns: var(--panel-pages) var(--panel-left) 1fr var(--panel-right);
+  grid-template-columns: var(--col-pages) var(--panel-left) minmax(0, 1fr) var(--col-algo);
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     'top top top top'
     'pages input canvas algo';
+  height: 100dvh;
+  /* Lưới chấm chạy liền từ canvas sang phía sau cửa sổ thuật toán. */
+  background-color: var(--paper);
+  background-image: radial-gradient(var(--canvas-grid) 1.2px, transparent 1.4px);
+  background-size: var(--grid-size) var(--grid-size);
+}
+
+.app--pages {
+  --col-pages: var(--panel-pages);
+}
+
+.app--algo {
+  --col-algo: calc(min(var(--algo-w), 50vw) + 0.75rem);
 }
 
 /* Thanh trên */
@@ -98,11 +105,6 @@ button {
   border-right: 1px solid var(--grid);
 }
 
-.panel--algo {
-  grid-area: algo;
-  border-left: 1px solid var(--grid);
-}
-
 .hint {
   margin: 0.75rem 0 0;
   color: var(--graphite-soft);
@@ -147,9 +149,6 @@ button {
 .canvas {
   grid-area: canvas;
   position: relative;
-  background-color: var(--paper);
-  background-image: radial-gradient(var(--canvas-grid) 1.2px, transparent 1.4px);
-  background-size: var(--grid-size) var(--grid-size);
   overflow: hidden;
 }
 
@@ -201,26 +200,18 @@ button {
 @media (max-width: 1280px) {
   .app--pages {
     --panel-left: 300px;
-    --panel-right: 290px;
   }
 }
 
 @media (max-width: 900px) {
-  .app,
-  .app--pages {
+  .app {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto var(--canvas-h) auto auto;
-    grid-template-areas: 'top' 'canvas' 'input' 'algo';
-  }
-
-  .app--pages {
     grid-template-rows: auto auto var(--canvas-h) auto auto;
-    grid-template-areas: 'top' 'pages' 'canvas' 'input' 'algo';
+    grid-template-areas: 'top' 'pages' 'canvas' 'algo' 'input';
     height: auto;
   }
 
-  .panel--input,
-  .panel--algo {
+  .panel--input {
     border: 0;
     border-top: 1px solid var(--grid);
   }
@@ -236,8 +227,16 @@ button {
     padding: 0 0.5rem 0 0.75rem;
   }
 
+  .topbar .topbar-button,
+  .topbar .primary {
+    padding-inline: 0.5rem;
+    white-space: nowrap;
+  }
+
+  /* Chỉ còn biểu tượng để nhường chỗ cho các nút */
   .brand {
-    font-size: var(--fs-md);
+    gap: 0;
+    font-size: 0;
   }
 
   /* Chỉ còn chấm màu; chữ vẫn đọc được bằng trình đọc màn hình */

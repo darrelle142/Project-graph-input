@@ -19,7 +19,7 @@ export interface ReplayState {
   lastPath: { edge: EdgeId; forward: boolean }[]
   cut: { sSide: NodeId[]; edges: EdgeId[]; capacity: number } | null
   // Tarjan
-  index: Record<NodeId, number>
+  num: Record<NodeId, number>
   low: Record<NodeId, number>
   stack: NodeId[]
   components: NodeId[][]
@@ -40,7 +40,7 @@ export function emptyState(): ReplayState {
     visited: [],
     lastPath: [],
     cut: null,
-    index: {},
+    num: {},
     low: {},
     stack: [],
     components: [],
@@ -95,8 +95,8 @@ export function applyEvent(s: ReplayState, e: TraceEvent): ReplayState {
       s.cut = { sSide: e.sSide, edges: e.edges, capacity: e.capacity }
       break
     case 'discover':
-      s.index[e.node] = e.index
-      s.low[e.node] = e.index
+      s.num[e.node] = e.num
+      s.low[e.node] = e.num
       break
     case 'low':
       s.low[e.node] = e.low

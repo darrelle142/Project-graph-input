@@ -40,6 +40,8 @@ export function useShortcuts(store: GraphStore) {
         s.clearSelection()
         s.setTool('select')
         s.setPicking(null)
+        // Không preventDefault: trình duyệt cần phím Esc này để đóng bảng chọn thuật toán.
+        return
       } else return
       e.preventDefault()
     }

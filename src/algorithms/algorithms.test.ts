@@ -5,11 +5,12 @@ import { edgeCapacity } from '../core/analysis.ts'
 import { parseEdgeList } from '../core/formats/edgeList.ts'
 import { generateGraph, type GeneratorParams } from '../core/generators.ts'
 import type { Graph, NodeId } from '../core/types.ts'
-import { dijkstra, PSEUDOCODE as DIJKSTRA_CODE } from './dijkstra.ts'
-import { edmondsKarp, PSEUDOCODE as FLOW_CODE } from './maxFlow.ts'
+import { dijkstra } from './dijkstra.ts'
+import { edmondsKarp } from './maxFlow.ts'
+import { PSEUDOCODE } from './pseudocode.ts'
 import { ALGORITHMS, algorithmInfo, resolveParams } from './registry.ts'
 import { replay } from './replay.ts'
-import { PSEUDOCODE as TARJAN_CODE, tarjanBridges, tarjanScc } from './tarjan.ts'
+import { tarjanBridges, tarjanScc } from './tarjan.ts'
 import { MAX_EVENTS, runAlgorithm, TraceLimitError, type TraceEvent } from './trace.ts'
 
 const g = (text: string) => parseEdgeList(text).graph
@@ -133,7 +134,7 @@ describe('Dijkstra', () => {
     )
     expect(labels(graph, result.path!.nodes)).toEqual(['A', 'C', 'B', 'D'])
     expect(result.path!.length).toBe(8)
-    linesInRange(events, DIJKSTRA_CODE)
+    linesInRange(events, PSEUDOCODE.dijkstra)
     expect(
       events.some((e) => e.type === 'note' && e.text.includes('giảm khoảng cách của B từ 4 xuống 3')),
     ).toBe(true)
@@ -221,7 +222,7 @@ function checkFlow(graph: Graph, s: NodeId, t: NodeId) {
   expect(state.total).toBe(result.value)
   for (const [edge, f] of Object.entries(result.flow)) expect(state.flow[edge] ?? 0).toBe(f)
   expect(state.cut).toEqual(result.cut)
-  linesInRange(events, FLOW_CODE)
+  linesInRange(events, PSEUDOCODE['max-flow'])
   return result
 }
 
@@ -289,7 +290,7 @@ describe('Tarjan: thành phần liên thông mạnh', () => {
       ['D', 'E'],
       ['F'],
     ])
-    linesInRange(events, TARJAN_CODE.scc)
+    linesInRange(events, PSEUDOCODE['tarjan-scc'])
     // Thành phần {D,E} được tìm thấy trước {A,B,C}: thứ tự topo ngược.
     expect(labels(graph, result.components[0]).sort()).toEqual(['D', 'E'])
   })
@@ -336,7 +337,7 @@ describe('Tarjan: cầu và khớp', () => {
         .map((e) => labels(graph, [e.from, e.to])),
     ).toEqual([['C', 'D']])
     expect(labels(graph, result.articulationPoints)).toEqual(['C', 'D'])
-    linesInRange(events, TARJAN_CODE.bridges)
+    linesInRange(events, PSEUDOCODE['tarjan-bridges'])
   })
 
   it.each(corpus({ directed: false, density: 0.2 }).map((graph, i) => [i + 1, graph] as const))(
@@ -411,10 +412,9 @@ describe('trace và registry', () => {
       const prepare = await info.load()
       const params = resolveParams(info, directed, {})
       expect(info.validate(directed, params).filter((i) => i.severity === 'error')).toEqual([])
-      const { pseudocode, run } = prepare(directed, params)
-      const { result } = runAlgorithm(run)
-      expect(pseudocode.length).toBeGreaterThan(3)
-      expect(result.kind).toMatch(info.key === 'tarjan' ? 'tarjan-scc' : info.key)
+      const { result } = runAlgorithm(prepare(directed, params))
+      expect(result.kind).toBe(info.key === 'tarjan' ? 'tarjan-scc' : info.key)
+      expect(info.kind(directed, params)).toBe(result.kind)
     }
   })
 })

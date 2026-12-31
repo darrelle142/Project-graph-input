@@ -4,16 +4,6 @@ import { edgeCapacity } from '../core/analysis.ts'
 import type { EdgeId, Graph, NodeId } from '../core/types.ts'
 import { namer, num, type AlgorithmRun, type TraceEvent } from './trace.ts'
 
-export const PSEUDOCODE = [
-  'Luồng trên mọi cạnh ← 0',
-  'Lặp:',
-  '    BFS trong đồ thị dư tìm đường ít cạnh nhất từ s tới t',
-  '    Nếu không có đường thì dừng',
-  '    δ ← khả năng dư nhỏ nhất trên đường',
-  '    Tăng luồng δ dọc đường (đi ngược cạnh thì trả bớt luồng)',
-  'Lát cắt hẹp nhất: S = các đỉnh lần BFS cuối tới được',
-]
-
 export interface MaxFlowParams {
   source: NodeId
   target: NodeId

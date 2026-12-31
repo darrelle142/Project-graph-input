@@ -39,7 +39,7 @@ export type TraceEvent =
   | { type: 'flow'; edge: EdgeId; flow: number }
   | { type: 'min-cut'; sSide: NodeId[]; edges: EdgeId[]; capacity: number }
   // Tarjan
-  | { type: 'discover'; node: NodeId; index: number; via?: EdgeId }
+  | { type: 'discover'; node: NodeId; num: number; via?: EdgeId }
   | { type: 'low'; node: NodeId; low: number; via: EdgeId }
   | { type: 'push-stack'; node: NodeId }
   | { type: 'pop-stack'; node: NodeId }

@@ -43,7 +43,6 @@ export interface AlgorithmRunState {
   params: ParamValues
   /** Đồ thị lúc chạy: khác đồ thị hiện tại nghĩa là kết quả đã cũ. */
   graph: Graph
-  pseudocode: string[]
   events: TraceEvent[]
   result: AlgorithmResult
   /** Kết quả lấy từ đâu và mất bao lâu (chặng 4: cache hai tầng). */
@@ -71,6 +70,8 @@ export interface GraphStoreState {
   selection: Selection
   tool: CanvasTool
   algorithm: AlgorithmKey
+  /** Cửa sổ thuật toán đang mở. */
+  algorithmOpen: boolean
   /** Tham số người dùng đã chọn, giữ riêng cho từng thuật toán. */
   params: Record<AlgorithmKey, ParamValues>
   /** Đang chờ bấm một đỉnh trên canvas để điền vào tham số này. */
@@ -88,7 +89,9 @@ export interface GraphStoreState {
   clearSelection: () => void
   deleteSelection: () => void
   setTool: (tool: CanvasTool) => void
+  /** Chọn thuật toán và mở cửa sổ của nó. */
   setAlgorithm: (key: AlgorithmKey) => void
+  closeAlgorithm: () => void
   setParam: (key: string, value: string | undefined) => void
   setPicking: (key: 'source' | 'target' | null) => void
   setRun: (run: AlgorithmRunState | null) => void
@@ -138,6 +141,7 @@ export function createGraphStore({ initial, layout = (g) => g, now = Date.now }:
     selection: { nodeIds: [], edgeIds: [] },
     tool: 'select',
     algorithm: 'dijkstra',
+    algorithmOpen: false,
     params: { dijkstra: {}, 'max-flow': {}, tarjan: {} },
     picking: null,
     run: null,
@@ -209,7 +213,8 @@ export function createGraphStore({ initial, layout = (g) => g, now = Date.now }:
     },
 
     setTool: (tool) => set({ tool }),
-    setAlgorithm: (algorithm) => set({ algorithm, picking: null, player: null }),
+    setAlgorithm: (algorithm) => set({ algorithm, algorithmOpen: true, picking: null, player: null }),
+    closeAlgorithm: () => set({ algorithmOpen: false, picking: null, player: null }),
     setParam: (key, value) => {
       const { algorithm, params } = get()
       set({ params: { ...params, [algorithm]: { ...params[algorithm], [key]: value } }, player: null })

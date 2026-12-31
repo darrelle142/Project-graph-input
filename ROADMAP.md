@@ -276,23 +276,24 @@ Cố tình chưa làm: đăng nhập bằng Google, xác thực email, quên m�
 
 **Tarjan — "Ngăn xếp và vùng bao":**
 - Bên cạnh canvas có một cột ngăn xếp: đỉnh được đẩy vào thì trượt lên, lấy ra thì rơi xuống.
-- Mỗi đỉnh hiển thị cặp `index / low`; khi `low` được cập nhật, có mũi tên cong chỉ về cạnh ngược gây ra cập nhật đó.
+- Mỗi đỉnh hiển thị cặp `num / low`; khi `low` được cập nhật, có mũi tên cong chỉ về cạnh ngược gây ra cập nhật đó.
 - Khi tìm thấy một SCC, các đỉnh của nó được bao bởi một vùng màu mềm (convex hull).
 - Kết thúc: nút "Nén đồ thị" làm mỗi SCC co lại thành một đỉnh lớn, cho ra đồ thị nén dạng DAG.
 - Chế độ vô hướng: cầu nhấp nháy rồi đứt đôi, khớp hiện viền đứt đoạn.
 
 ### Đã làm và chưa làm
 
-- [x] Trình phát nằm ở `src/player/`: `steps.ts` chia trace thành bước (mỗi bước kết thúc ở một lời giải thích, kèm các sự kiện là hệ quả trực tiếp), `PlayerBar` dưới canvas, `PlayerPanel` ở cột phải. Cách tô canvas tính trong `src/viz/overlay.ts`, là hàm thuần nên test được.
-- [x] Dijkstra: đỉnh chốt tô cam đậm tới cam nhạt theo khoảng cách, khoảng cách dưới đỉnh lật khi đổi, chấm sáng chạy dọc cạnh đang xét, cây đường đi tô cam, cuối cùng đường tới đích sáng lên và các cạnh khác mờ đi; biểu đồ cột khoảng cách ở cột phải.
+- [x] Trình phát nằm ở `src/player/`: `steps.ts` chia trace thành bước (mỗi bước kết thúc ở một lời giải thích, kèm các sự kiện là hệ quả trực tiếp), `PlayerBar` dưới canvas. Mã giả và dữ liệu nằm trong các tab của cửa sổ thuật toán (`src/panel/AlgorithmTabs.tsx`). Cách tô canvas tính trong `src/viz/overlay.ts`, là hàm thuần nên test được.
+- [x] Dijkstra: đỉnh chốt tô cam đậm tới cam nhạt theo khoảng cách, khoảng cách dưới đỉnh lật khi đổi, chấm sáng chạy dọc cạnh đang xét, cây đường đi tô cam, cuối cùng đường tới đích sáng lên và các cạnh khác mờ đi; biểu đồ cột khoảng cách trong tab "Mảng dist".
 - [x] Luồng cực đại: ống dày theo khả năng, nước theo luồng, nhãn `luồng/khả năng`, ống đầy màu cam, hạt chạy dọc đường tăng luồng, cuối cùng tô vùng S/T và cạnh lát cắt đứt nét kèm chú thích.
 - [x] Đồ thị dư: khung thứ hai cạnh canvas (xếp dưới khi màn hình hẹp), dùng chung vị trí đỉnh và mức phóng to, có nút ẩn/hiện. Mỗi lần tăng luồng gồm hai bước: BFS tìm được đường (chỉ tô đỉnh và cạnh trên đường đó), rồi tăng luồng.
 - [x] Chú thích màu cho cả ba thuật toán, nằm trong thanh phát.
-- [x] Tarjan: `index/low` dưới đỉnh, cột ngăn xếp có hiệu ứng trượt, vùng bao (bao lồi) cho thành phần từ 2 đỉnh, cầu nhấp nháy đứt nét, khớp viền đứt.
+- [x] Tarjan: `num/low` dưới đỉnh, cột ngăn xếp có hiệu ứng trượt, vùng bao (bao lồi) cho thành phần từ 2 đỉnh, cầu nhấp nháy đứt nét, khớp viền đứt.
+- [x] Nút "Thuật toán" trên thanh trên mở bảng chọn; chọn xong thì cửa sổ của thuật toán hiện bên phải, kéo mép trái, mép dưới hoặc góc để đổi kích thước, đóng lại thì canvas rộng ra. Tab con theo thuật toán: Dijkstra có mảng dist, hàng đợi; luồng cực đại có luồng, đường tăng luồng; Tarjan có num và low, ngăn xếp, thành phần (hoặc cầu và khớp). Tab mã giả xem được trước khi chạy.
 - [x] Kéo đỉnh khi đang phát không làm đóng trình phát; sửa cấu trúc đồ thị, chạy lại hoặc đổi thuật toán thì đóng.
 - [ ] Chưa làm: vòng sóng lan từ nguồn, mũi tên cong chỉ cạnh làm `low` giảm, nút "Nén đồ thị".
 
-> Kết quả: 368 test (11 test chia bước, lớp phủ, đồ thị dư và trạng thái trình phát; 3 test giao diện trình phát). Độ phủ tính thêm `src/player/` và `src/viz/`: 99,79% số dòng. Thử trên Chromium cả ba thuật toán: tự phát, tua, phím mũi tên, bật giảm chuyển động thì không còn hạt chạy; không có lỗi trong console.
+> Kết quả: 370 test (11 test chia bước, lớp phủ, đồ thị dư và trạng thái trình phát; 9 test cửa sổ thuật toán và giao diện trình phát). Thử trên Chromium cả ba thuật toán: tự phát, tua, phím mũi tên, bật giảm chuyển động thì không còn hạt chạy; không có lỗi trong console.
 
 ### Tính năng bổ sung (nếu còn thời gian)
 

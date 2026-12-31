@@ -91,6 +91,7 @@ export function GraphCanvas() {
   const lastEdit = useGraphStore((s) => s.lastEdit)
   const picking = useGraphStore((s) => s.picking)
   const algorithm = useGraphStore((s) => s.algorithm)
+  const algorithmOpen = useGraphStore((s) => s.algorithmOpen)
   const algoParams = useGraphStore((s) => s.params[s.algorithm])
   const api = useGraphStoreApi()
   const markerId = useId()
@@ -148,12 +149,13 @@ export function GraphCanvas() {
     const spec = algorithmInfo(algorithm)
     const values = resolveParams(spec, graph, algoParams)
     const tags = new Map<NodeId, string[]>()
+    if (!algorithmOpen) return tags
     for (const p of spec.params) {
       const v = values[p.key]
       if (p.kind === 'node' && v !== undefined) tags.set(v, [...(tags.get(v) ?? []), p.tag])
     }
     return tags
-  }, [algorithm, graph, algoParams])
+  }, [algorithm, algorithmOpen, graph, algoParams])
   const warnings = useMemo(() => analyzeGraph(graph), [graph])
 
   // Trình phát đang mở: tô canvas theo trạng thái thuật toán ở bước hiện tại.

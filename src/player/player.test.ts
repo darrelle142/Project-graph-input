@@ -128,7 +128,7 @@ describe('lớp phủ canvas', () => {
     expect(left[1]).toMatchObject({ from: sa.to, to: sa.from, forward: false })
   })
 
-  it('Tarjan: index/low dưới đỉnh, vùng bao cho thành phần nhiều đỉnh, cầu và khớp', () => {
+  it('Tarjan: num/low dưới đỉnh, vùng bao cho thành phần nhiều đỉnh, cầu và khớp', () => {
     const graph = g('A B\nB C\nC A\nC D', true)
     const scc = runAlgorithm(tarjanScc(graph))
     const f = lastFrame(scc.events)

@@ -7,7 +7,7 @@ import type { Frame } from '../player/steps.ts'
 
 export interface NodeLook {
   cls: string[]
-  /** Nhãn nhỏ dưới đỉnh: khoảng cách (Dijkstra) hoặc index/low (Tarjan). */
+  /** Nhãn nhỏ dưới đỉnh: khoảng cách (Dijkstra) hoặc num/low (Tarjan). */
   badge?: string
   /** 0 = gần nguồn (nóng), 1 = xa nhất (lạnh). */
   heat?: number
@@ -116,7 +116,7 @@ export function buildOverlay(
 
   if (result.kind === 'tarjan-scc' || result.kind === 'tarjan-bridges') {
     for (const [id, look] of nodes) {
-      if (state.index[id] !== undefined) look.badge = `${state.index[id]}/${state.low[id]}`
+      if (state.num[id] !== undefined) look.badge = `${state.num[id]}/${state.low[id]}`
       else look.cls.push('is-unseen')
     }
     for (const id of state.stack) markNode(id, 'on-stack')

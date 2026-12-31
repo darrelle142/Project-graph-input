@@ -6,28 +6,6 @@ import { namer, type AlgorithmRun, type TraceEvent } from './trace.ts'
 
 export type TarjanMode = 'scc' | 'bridges'
 
-export const PSEUDOCODE: Record<TarjanMode, string[]> = {
-  scc: [
-    'Với mỗi đỉnh v chưa thăm: DFS(v)',
-    'DFS(u): index[u] ← low[u] ← bộ đếm++; đẩy u vào ngăn xếp',
-    '    Với mỗi cạnh u → v:',
-    '        Nếu v chưa thăm: DFS(v); low[u] ← min(low[u], low[v])',
-    '        Nếu v còn trong ngăn xếp: low[u] ← min(low[u], index[v])',
-    '    Nếu low[u] = index[u]:',
-    '        Lấy khỏi ngăn xếp tới u: các đỉnh đó là một thành phần liên thông mạnh',
-  ],
-  bridges: [
-    'Với mỗi đỉnh v chưa thăm: DFS(v)',
-    'DFS(u): index[u] ← low[u] ← bộ đếm++',
-    '    Với mỗi cạnh u – v, trừ cạnh vừa đi tới u:',
-    '        Nếu v chưa thăm: DFS(v); low[u] ← min(low[u], low[v])',
-    '            Nếu low[v] > index[u]: cạnh u – v là cầu',
-    '            Nếu u không phải gốc và low[v] ≥ index[u]: u là khớp',
-    '        Ngược lại: low[u] ← min(low[u], index[v])',
-    'Gốc DFS là khớp nếu có từ 2 nhánh con trở lên',
-  ],
-}
-
 export interface TarjanParams {
   mode?: TarjanMode
   /** Đỉnh bắt đầu DFS; các đỉnh chưa thăm còn lại đi theo thứ tự trong đồ thị. */
@@ -40,7 +18,7 @@ export interface SccResult {
   componentOf: Record<NodeId, number>
   /** Đồ thị nén: mỗi thành phần là một đỉnh, cạnh giữa các thành phần (không lặp). */
   condensation: [number, number][]
-  index: Record<NodeId, number>
+  num: Record<NodeId, number>
   low: Record<NodeId, number>
 }
 
@@ -48,7 +26,7 @@ export interface BridgesResult {
   kind: 'tarjan-bridges'
   bridges: EdgeId[]
   articulationPoints: NodeId[]
-  index: Record<NodeId, number>
+  num: Record<NodeId, number>
   low: Record<NodeId, number>
 }
 
@@ -66,7 +44,7 @@ function rootOrder(g: Graph, source?: NodeId) {
 export function* tarjanScc(g: Graph, params: TarjanParams = {}): AlgorithmRun<SccResult> {
   const name = namer(g)
   const adj = adjacency(g)
-  const index: Record<NodeId, number> = {}
+  const num: Record<NodeId, number> = {}
   const low: Record<NodeId, number> = {}
   const onStack = new Set<NodeId>()
   const stack: NodeId[] = []
@@ -75,16 +53,16 @@ export function* tarjanScc(g: Graph, params: TarjanParams = {}): AlgorithmRun<Sc
   const frames: Frame[] = []
   function* enter(u: NodeId, via?: EdgeId): Generator<TraceEvent, void> {
     yield { type: 'line', line: 2 }
-    index[u] = low[u] = counter++
+    num[u] = low[u] = counter++
     stack.push(u)
     onStack.add(u)
     frames.push({ u, i: 0, via })
-    yield { type: 'discover', node: u, index: index[u], via }
+    yield { type: 'discover', node: u, num: num[u], via }
     yield { type: 'push-stack', node: u }
   }
 
   for (const root of rootOrder(g, params.source)) {
-    if (root in index) continue
+    if (root in num) continue
     yield { type: 'line', line: 1 }
     yield { type: 'note', text: `Bắt đầu DFS từ ${name.node(root)}` }
     yield* enter(root)
@@ -96,14 +74,14 @@ export function* tarjanScc(g: Graph, params: TarjanParams = {}): AlgorithmRun<Sc
       if (frame.i < list.length) {
         const { to: v, edge } = list[frame.i++]
         yield { type: 'line', line: 3 }
-        if (!(v in index)) {
+        if (!(v in num)) {
           yield { type: 'line', line: 4 }
           yield { type: 'note', text: `Đi theo ${name.edge(u, v)} tới đỉnh mới ${name.node(v)}` }
           yield* enter(v, edge.id)
         } else if (onStack.has(v)) {
           yield { type: 'line', line: 5 }
-          if (index[v] < low[u]) {
-            low[u] = index[v]
+          if (num[v] < low[u]) {
+            low[u] = num[v]
             yield { type: 'low', node: u, low: low[u], via: edge.id }
             yield {
               type: 'note',
@@ -117,7 +95,7 @@ export function* tarjanScc(g: Graph, params: TarjanParams = {}): AlgorithmRun<Sc
       // u đã xét hết cạnh.
       frames.pop()
       yield { type: 'line', line: 6 }
-      if (low[u] === index[u]) {
+      if (low[u] === num[u]) {
         yield { type: 'line', line: 7 }
         const comp: NodeId[] = []
         for (;;) {
@@ -131,7 +109,7 @@ export function* tarjanScc(g: Graph, params: TarjanParams = {}): AlgorithmRun<Sc
         yield { type: 'found-scc', nodes: comp, component: components.length - 1 }
         yield {
           type: 'note',
-          text: `low[${name.node(u)}] = index[${name.node(u)}]: thành phần {${comp.map(name.node).join(', ')}}`,
+          text: `low[${name.node(u)}] = num[${name.node(u)}]: thành phần {${comp.map(name.node).join(', ')}}`,
         }
       }
       const parent = frames[frames.length - 1]
@@ -155,13 +133,13 @@ export function* tarjanScc(g: Graph, params: TarjanParams = {}): AlgorithmRun<Sc
     condensation.push([a, b])
   }
   yield { type: 'note', text: `Xong: ${components.length} thành phần liên thông mạnh` }
-  return { kind: 'tarjan-scc', components, componentOf, condensation, index, low }
+  return { kind: 'tarjan-scc', components, componentOf, condensation, num, low }
 }
 
 export function* tarjanBridges(g: Graph, params: TarjanParams = {}): AlgorithmRun<BridgesResult> {
   const name = namer(g)
   const adj = adjacency(g)
-  const index: Record<NodeId, number> = {}
+  const num: Record<NodeId, number> = {}
   const low: Record<NodeId, number> = {}
   const bridges: EdgeId[] = []
   const articulation = new Set<NodeId>()
@@ -169,13 +147,13 @@ export function* tarjanBridges(g: Graph, params: TarjanParams = {}): AlgorithmRu
   const frames: Frame[] = []
   function* enter(u: NodeId, via?: EdgeId): Generator<TraceEvent, void> {
     yield { type: 'line', line: 2 }
-    index[u] = low[u] = counter++
+    num[u] = low[u] = counter++
     frames.push({ u, i: 0, via })
-    yield { type: 'discover', node: u, index: index[u], via }
+    yield { type: 'discover', node: u, num: num[u], via }
   }
 
   for (const root of rootOrder(g, params.source)) {
-    if (root in index) continue
+    if (root in num) continue
     yield { type: 'line', line: 1 }
     yield { type: 'note', text: `Bắt đầu DFS từ ${name.node(root)}` }
     let rootChildren = 0
@@ -190,14 +168,14 @@ export function* tarjanBridges(g: Graph, params: TarjanParams = {}): AlgorithmRu
         // Bỏ đúng cạnh vừa đi tới (theo id), nên cạnh song song vẫn được tính là cạnh ngược.
         if (edge.id === frame.via || v === u) continue
         yield { type: 'line', line: 3 }
-        if (!(v in index)) {
+        if (!(v in num)) {
           yield { type: 'line', line: 4 }
           if (u === root) rootChildren++
           yield { type: 'note', text: `Đi theo ${name.edge(u, v)} tới đỉnh mới ${name.node(v)}` }
           yield* enter(v, edge.id)
-        } else if (index[v] < low[u]) {
+        } else if (num[v] < low[u]) {
           yield { type: 'line', line: 7 }
-          low[u] = index[v]
+          low[u] = num[v]
           yield { type: 'low', node: u, low: low[u], via: edge.id }
           yield {
             type: 'note',
@@ -217,16 +195,16 @@ export function* tarjanBridges(g: Graph, params: TarjanParams = {}): AlgorithmRu
         yield { type: 'low', node: p, low: low[p], via: frame.via! }
       }
       yield { type: 'line', line: 5 }
-      if (low[u] > index[p]) {
+      if (low[u] > num[p]) {
         bridges.push(frame.via!)
         yield { type: 'bridge', edge: frame.via! }
         yield {
           type: 'note',
-          text: `low[${name.node(u)}] = ${low[u]} > index[${name.node(p)}] = ${index[p]}: ${name.edge(p, u)} là cầu`,
+          text: `low[${name.node(u)}] = ${low[u]} > num[${name.node(p)}] = ${num[p]}: ${name.edge(p, u)} là cầu`,
         }
       }
       yield { type: 'line', line: 6 }
-      if (p !== root && low[u] >= index[p] && !articulation.has(p)) {
+      if (p !== root && low[u] >= num[p] && !articulation.has(p)) {
         articulation.add(p)
         yield { type: 'articulation', node: p }
         yield {
@@ -250,5 +228,5 @@ export function* tarjanBridges(g: Graph, params: TarjanParams = {}): AlgorithmRu
   // Giữ thứ tự khớp theo thứ tự đỉnh để kết quả ổn định.
   const articulationPoints = g.nodes.map((n) => n.id).filter((id) => articulation.has(id))
   yield { type: 'note', text: `Xong: ${bridges.length} cầu, ${articulationPoints.length} khớp` }
-  return { kind: 'tarjan-bridges', bridges, articulationPoints, index, low }
+  return { kind: 'tarjan-bridges', bridges, articulationPoints, num, low }
 }
