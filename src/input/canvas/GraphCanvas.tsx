@@ -28,15 +28,7 @@ import { ResidualView } from '../../player/ResidualView.tsx'
 import { usePlayerFrame } from '../../player/usePlayerFrame.ts'
 import { useGraph, useGraphStore, useGraphStoreApi } from '../../store/hooks.ts'
 import { ArrowMarker } from '../../viz/ArrowMarker.tsx'
-import {
-  convexHull,
-  edgeCurvatures,
-  edgeGeometry,
-  hullPath,
-  loopGeometry,
-  NODE_RADIUS,
-  type Point,
-} from '../../viz/geometry.ts'
+import { edgeCurvatures, edgeGeometry, loopGeometry, NODE_RADIUS, type Point } from '../../viz/geometry.ts'
 import { buildOverlay } from '../../viz/overlay.ts'
 import { CanvasToolbar } from './CanvasToolbar.tsx'
 
@@ -362,14 +354,6 @@ export function GraphCanvas() {
               <ArrowMarker id={markerId} />
             </defs>
             <g transform={transform}>
-              {overlay?.hulls.map((h) => (
-                <path
-                  key={h.nodes.join()}
-                  className="hull"
-                  color={h.color}
-                  d={hullPath(convexHull(h.nodes.map(pos)))}
-                />
-              ))}
               {graph.edges.map((edge) => {
                 const curve = curvatures.get(edge.id) ?? 0
                 const shape =
@@ -452,7 +436,7 @@ export function GraphCanvas() {
                   <g
                     key={n.id}
                     className={cls.join(' ')}
-                    style={{ '--heat': look?.heat } as CSSProperties}
+                    style={{ '--heat': look?.heat, '--fill': look?.fill } as CSSProperties}
                     onPointerDown={(e) => onNodeDown(e, n.id)}
                     onDoubleClick={(e) => {
                       e.stopPropagation()
@@ -481,7 +465,8 @@ export function GraphCanvas() {
 
           {graph.nodes.length === 0 && (
             <p className="canvas-empty">
-              Bấm đúp vào chỗ trống để thêm đỉnh đầu tiên, hoặc chọn một cách nhập ở cột bên trái.
+              Bấm đúp vào chỗ trống để thêm đỉnh đầu tiên, hoặc chọn một cách nhập ở nút Nhập đồ thị phía
+              trên.
             </p>
           )}
 

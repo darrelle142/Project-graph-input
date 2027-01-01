@@ -8,8 +8,7 @@ import { GraphCanvas } from '../input/canvas/GraphCanvas.tsx'
 import { createGraphStore, type GraphStore } from '../store/graphStore.ts'
 import { GraphStoreProvider } from '../store/GraphStoreProvider.tsx'
 import { STEP_MS } from '../player/PlayerBar.tsx'
-import { AlgorithmMenu } from './AlgorithmMenu.tsx'
-import { AlgorithmWindow } from './AlgorithmWindow.tsx'
+import { AlgorithmPanel } from './AlgorithmPanel.tsx'
 import { ResizeHandle } from './ResizeHandle.tsx'
 
 afterEach(cleanup)
@@ -26,18 +25,12 @@ function setup(text: string, canvas = false) {
     <GraphStoreProvider store={store}>
       <Shortcuts store={store} />
       {canvas && <GraphCanvas />}
-      <AlgorithmMenu />
-      <AlgorithmWindow onResize={() => {}} />
+      <AlgorithmPanel />
     </GraphStoreProvider>,
   )
   return store
 }
 
-/** Bảng chọn là popover; jsdom không có popover nên tìm cả phần tử ẩn. */
-const pick = (name: RegExp) =>
-  fireEvent.click(
-    screen.getAllByRole('button', { name, hidden: true }).find((b) => b.className === 'algo-card')!,
-  )
 const openTab = (name: string) => {
   fireEvent.click(screen.getByRole('tab', { name }))
   return screen.getByRole('tabpanel', { name })
@@ -62,7 +55,7 @@ describe('cửa sổ thuật toán', () => {
 
   it('luồng cực đại: chặn khi đồ thị vô hướng, chạy được khi có hướng', async () => {
     const store = setup('s a 3\na t 2\ns t 1')
-    pick(/Luồng cực đại/)
+    act(() => store.getState().setAlgorithm('max-flow'))
     expect(screen.getByText(/có hướng/, { selector: '.issue' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Chạy Luồng cực đại' })).toBeDisabled()
 
@@ -77,7 +70,7 @@ describe('cửa sổ thuật toán', () => {
 
   it('Tarjan tự chọn cầu và khớp cho đồ thị vô hướng, SCC khi chọn có hướng', async () => {
     const store = setup('A B\nB C\nC A\nC D')
-    pick(/Tarjan/)
+    act(() => store.getState().setAlgorithm('tarjan'))
     fireEvent.click(screen.getByRole('button', { name: 'Chạy Tarjan' }))
     await result()
     expect(within(openTab('Cầu và khớp')).getByText('C–D')).toBeInTheDocument()
@@ -94,31 +87,29 @@ describe('cửa sổ thuật toán', () => {
     expect(store.getState().run?.result.kind).toBe('tarjan-scc')
   })
 
-  it('mỗi thuật toán có tab riêng; mã giả xem được trước khi chạy; đóng cửa sổ', () => {
+  it('mỗi thuật toán có tab riêng; mã giả xem được trước khi chạy', () => {
     const store = setup('A B 1')
     const tabs = () => screen.getAllByRole('tab').map((t) => t.textContent)
     expect(tabs()).toEqual(['Mã giả', 'Mảng dist', 'Hàng đợi'])
     expect(screen.getByText(/Đưa s vào hàng đợi/)).toBeInTheDocument()
     expect(within(openTab('Mảng dist')).getByText(/Bấm Chạy/)).toBeInTheDocument()
-    pick(/Luồng cực đại/)
+    act(() => store.getState().setAlgorithm('max-flow'))
     expect(tabs()).toEqual(['Mã giả', 'Luồng', 'Đường tăng luồng'])
-    pick(/Tarjan/)
+    act(() => store.getState().setAlgorithm('tarjan'))
     expect(tabs()).toEqual(['Mã giả', 'num và low', 'Cầu và khớp'])
-    fireEvent.click(screen.getByRole('button', { name: 'Đóng cửa sổ thuật toán' }))
-    expect(store.getState().algorithmOpen).toBe(false)
   })
 
   it('đổi kích thước bằng phím mũi tên và bằng cách kéo, không nhỏ hơn mức tối thiểu', () => {
     const onResize = vi.fn()
-    render(<ResizeHandle axis="x" onResize={onResize} />)
+    render(<ResizeHandle axis="x" side="right" onResize={onResize} />)
     const handle = screen.getByRole('separator', { name: 'Đổi chiều rộng' })
     handle.setPointerCapture = vi.fn()
     handle.parentElement!.getBoundingClientRect = () => ({ width: 360, height: 500 }) as DOMRect
     fireEvent.keyDown(handle, { key: 'ArrowLeft' })
     expect(onResize).toHaveBeenLastCalledWith({ w: 384 })
     fireEvent.pointerDown(handle, { clientX: 500, clientY: 0, pointerId: 1 })
-    fireEvent.pointerMove(handle, { clientX: 440, clientY: 0, pointerId: 1 })
-    expect(onResize).toHaveBeenLastCalledWith({ w: 420 })
+    fireEvent.pointerMove(handle, { clientX: 470, clientY: 0, pointerId: 1 })
+    expect(onResize).toHaveBeenLastCalledWith({ w: 390 })
     fireEvent.pointerMove(handle, { clientX: 900, clientY: 0, pointerId: 1 })
     expect(onResize).toHaveBeenLastCalledWith({ w: 280 })
   })
@@ -180,8 +171,8 @@ describe('trình phát từng bước', () => {
   })
 
   it('luồng cực đại: có khung đồ thị dư, bật/tắt được, và có chú thích màu', async () => {
-    setup('# directed\ns a 3\na t 2', true)
-    pick(/Luồng cực đại/)
+    const store = setup('# directed\ns a 3\na t 2', true)
+    act(() => store.getState().setAlgorithm('max-flow'))
     fireEvent.click(screen.getByRole('button', { name: 'Chạy Luồng cực đại' }))
     fireEvent.click(within(await result()).getByRole('button', { name: /Xem từng bước/ }))
     const residual = () => screen.queryByRole('region', { name: 'Đồ thị dư' })

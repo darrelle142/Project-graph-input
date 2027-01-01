@@ -274,10 +274,10 @@ Cố tình chưa làm: đăng nhập bằng Google, xác thực email, quên m�
 - Kết thúc: vẽ một đường cắt đi qua các cạnh của **lát cắt hẹp nhất**, chia đồ thị thành hai vùng S và T với hai màu nền, kèm chú thích "luồng cực đại = lát cắt hẹp nhất = X".
 - Nút bật/tắt xem đồ thị dư (residual) với các cạnh ngược.
 
-**Tarjan — "Ngăn xếp và vùng bao":**
+**Tarjan — "Ngăn xếp và tô màu thành phần":**
 - Bên cạnh canvas có một cột ngăn xếp: đỉnh được đẩy vào thì trượt lên, lấy ra thì rơi xuống.
 - Mỗi đỉnh hiển thị cặp `num / low`; khi `low` được cập nhật, có mũi tên cong chỉ về cạnh ngược gây ra cập nhật đó.
-- Khi tìm thấy một SCC, các đỉnh của nó được bao bởi một vùng màu mềm (convex hull).
+- Khi tìm thấy một SCC, các đỉnh của nó được tô cùng một màu, mỗi thành phần một màu (không dùng vùng bao vì vùng bao dễ trùm lên đỉnh của thành phần khác).
 - Kết thúc: nút "Nén đồ thị" làm mỗi SCC co lại thành một đỉnh lớn, cho ra đồ thị nén dạng DAG.
 - Chế độ vô hướng: cầu nhấp nháy rồi đứt đôi, khớp hiện viền đứt đoạn.
 
@@ -288,12 +288,13 @@ Cố tình chưa làm: đăng nhập bằng Google, xác thực email, quên m�
 - [x] Luồng cực đại: ống dày theo khả năng, nước theo luồng, nhãn `luồng/khả năng`, ống đầy màu cam, hạt chạy dọc đường tăng luồng, cuối cùng tô vùng S/T và cạnh lát cắt đứt nét kèm chú thích.
 - [x] Đồ thị dư: khung thứ hai cạnh canvas (xếp dưới khi màn hình hẹp), dùng chung vị trí đỉnh và mức phóng to, có nút ẩn/hiện. Mỗi lần tăng luồng gồm hai bước: BFS tìm được đường (chỉ tô đỉnh và cạnh trên đường đó), rồi tăng luồng.
 - [x] Chú thích màu cho cả ba thuật toán, nằm trong thanh phát.
-- [x] Tarjan: `num/low` dưới đỉnh, cột ngăn xếp có hiệu ứng trượt, vùng bao (bao lồi) cho thành phần từ 2 đỉnh, cầu nhấp nháy đứt nét, khớp viền đứt.
-- [x] Nút "Thuật toán" trên thanh trên mở bảng chọn; chọn xong thì cửa sổ của thuật toán hiện bên phải, kéo mép trái, mép dưới hoặc góc để đổi kích thước, đóng lại thì canvas rộng ra. Tab con theo thuật toán: Dijkstra có mảng dist, hàng đợi; luồng cực đại có luồng, đường tăng luồng; Tarjan có num và low, ngăn xếp, thành phần (hoặc cầu và khớp). Tab mã giả xem được trước khi chạy.
+- [x] Tarjan: `num/low` dưới đỉnh, cột ngăn xếp có hiệu ứng trượt, mỗi thành phần một màu (tab "Thành phần" dùng cùng màu), cầu nhấp nháy đứt nét, khớp viền đứt.
+- [x] Nút "Thuật toán" trên thanh trên mở bảng chọn; chọn xong thì cửa sổ của thuật toán hiện bên phải, kéo mép trái, mép dưới hoặc góc để đổi kích thước, đóng lại thì canvas rộng ra. Tab con theo thuật toán: Dijkstra có mảng dist, hàng đợi; luồng cực đại có luồng, đường tăng luồng; Tarjan có num và low, ngăn xếp, thành phần (hoặc cầu và khớp). Tab mã giả xem được trước khi chạy, mỗi dòng tối đa 40 ký tự nên không bị ngắt.
+- [x] Nút "Nhập đồ thị" cạnh nút "Thuật toán" thay cho cột nhập cố định: chọn cách nhập thì cửa sổ mở bên trái canvas, cũng đổi được kích thước. Cột "Trang" thu gọn được bằng nút «.
 - [x] Kéo đỉnh khi đang phát không làm đóng trình phát; sửa cấu trúc đồ thị, chạy lại hoặc đổi thuật toán thì đóng.
 - [ ] Chưa làm: vòng sóng lan từ nguồn, mũi tên cong chỉ cạnh làm `low` giảm, nút "Nén đồ thị".
 
-> Kết quả: 370 test (11 test chia bước, lớp phủ, đồ thị dư và trạng thái trình phát; 9 test cửa sổ thuật toán và giao diện trình phát). Thử trên Chromium cả ba thuật toán: tự phát, tua, phím mũi tên, bật giảm chuyển động thì không còn hạt chạy; không có lỗi trong console.
+> Kết quả: 369 test (10 test chia bước, lớp phủ, đồ thị dư và trạng thái trình phát; 9 test nội dung cửa sổ thuật toán và giao diện trình phát). Thử trên Chromium cả ba thuật toán: tự phát, tua, phím mũi tên, bật giảm chuyển động thì không còn hạt chạy; không có lỗi trong console.
 
 ### Tính năng bổ sung (nếu còn thời gian)
 

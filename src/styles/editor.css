@@ -808,10 +808,16 @@ th:hover .row-remove,
   grid-area: pages;
   display: flex;
   flex-direction: column;
+  width: 220px;
   min-height: 0;
   padding: 1.125rem 0.75rem;
   background: var(--paper);
   border-right: 1px solid var(--grid);
+}
+
+.pages.is-collapsed {
+  width: auto;
+  padding-inline: 0.25rem;
 }
 
 .pages-head {
@@ -823,6 +829,7 @@ th:hover .row-remove,
 }
 
 .pages-head h2 {
+  flex: 1;
   margin: 0;
   font-size: var(--fs-md);
   font-weight: 600;
@@ -1060,6 +1067,7 @@ th:hover .row-remove,
 
 @media (max-width: 900px) {
   .pages {
+    width: auto;
     border-right: 0;
     border-bottom: 1px solid var(--grid);
   }

@@ -1,14 +1,16 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { ALGORITHMS, algorithmInfo } from '../algorithms/registry.ts'
 import { graphSummary } from '../core/analysis.ts'
 import { AdjacencyEditor } from '../input/adjacency/AdjacencyEditor.tsx'
 import { GraphCanvas } from '../input/canvas/GraphCanvas.tsx'
 import { GeneratorPanel } from '../input/generator/GeneratorPanel.tsx'
 import { ImportPanel } from '../input/import/ImportPanel.tsx'
-import { DrawHelp, InputPanel, type InputMethod } from '../input/InputPanel.tsx'
+import { DrawHelp, InputPanel } from '../input/InputPanel.tsx'
 import { MatrixEditor } from '../input/matrix/MatrixEditor.tsx'
-import { AlgorithmMenu } from '../panel/AlgorithmMenu.tsx'
-import { AlgorithmWindow } from '../panel/AlgorithmWindow.tsx'
-import type { WindowSize } from '../panel/ResizeHandle.tsx'
+import { INPUT_METHODS, type InputMethod } from '../input/methods.ts'
+import { AlgorithmPanel } from '../panel/AlgorithmPanel.tsx'
+import { FloatingWindow } from '../panel/FloatingWindow.tsx'
+import { TopbarMenu } from '../panel/TopbarMenu.tsx'
 import { GraphStoreProvider } from '../store/GraphStoreProvider.tsx'
 import { useGraph } from '../store/hooks.ts'
 import { decodeGraph, graphParamFromHash, saveGraph } from '../store/persistence.ts'
@@ -46,10 +48,12 @@ function GraphStatus() {
 export default function App() {
   const [store] = useState(createAppStore)
   const [workspace] = useState(() => createWorkspace(store))
-  // Có đăng nhập thì bố cục thêm cột trang bên trái.
   const hasPages = useStore(workspace.store, (s) => Boolean(s.user))
   const algorithmOpen = useStore(store, (s) => s.algorithmOpen)
-  const [algoSize, setAlgoSize] = useState<WindowSize>({ w: 360, h: null })
+  const algorithm = useStore(store, (s) => s.algorithm)
+  const { setAlgorithm, closeAlgorithm } = store.getState()
+  /** Cách nhập đang mở trong cửa sổ bên trái; null = đóng. */
+  const [input, setInput] = useState<InputMethod | null>(null)
   const { theme, toggleTheme } = useTheme()
   useShortcuts(store)
 
@@ -94,15 +98,7 @@ export default function App() {
 
   return (
     <GraphStoreProvider store={store}>
-      <div
-        className={['app', hasPages && 'app--pages', algorithmOpen && 'app--algo'].filter(Boolean).join(' ')}
-        style={
-          {
-            '--algo-w': `${algoSize.w}px`,
-            '--algo-h': algoSize.h === null ? '100%' : `${algoSize.h}px`,
-          } as CSSProperties
-        }
-      >
+      <div className="app">
         <header className="topbar">
           <h1 className="brand">
             <BrandMark />
@@ -110,7 +106,15 @@ export default function App() {
           </h1>
           <PageTitle ws={workspace} />
           <GraphStatus />
-          <AlgorithmMenu />
+          <nav className="topbar-menus" aria-label="Công cụ">
+            <TopbarMenu label="Nhập đồ thị" items={INPUT_METHODS} current={input} onPick={setInput} />
+            <TopbarMenu
+              label="Thuật toán"
+              items={ALGORITHMS}
+              current={algorithmOpen ? algorithm : null}
+              onPick={setAlgorithm}
+            />
+          </nav>
           <div className="topbar-actions">
             <ServerBadge />
             <ShareButton />
@@ -120,13 +124,27 @@ export default function App() {
         </header>
 
         {hasPages && <PagesSidebar ws={workspace} />}
-        <InputPanel panels={PANELS} />
+        <FloatingWindow
+          open={input !== null}
+          side="left"
+          title={INPUT_METHODS.find((m) => m.key === input)?.name ?? ''}
+          onClose={() => setInput(null)}
+        >
+          <InputPanel>{input && PANELS[input]}</InputPanel>
+        </FloatingWindow>
 
         <main className="canvas" aria-label="Canvas đồ thị">
           <GraphCanvas />
         </main>
 
-        {algorithmOpen && <AlgorithmWindow onResize={(size) => setAlgoSize((s) => ({ ...s, ...size }))} />}
+        <FloatingWindow
+          open={algorithmOpen}
+          side="right"
+          title={algorithmInfo(algorithm).name}
+          onClose={closeAlgorithm}
+        >
+          <AlgorithmPanel />
+        </FloatingWindow>
       </div>
       <Toaster />
     </GraphStoreProvider>

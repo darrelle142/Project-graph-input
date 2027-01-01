@@ -8,7 +8,6 @@ import { runAlgorithm, type TraceEvent } from '../algorithms/trace.ts'
 import { parseEdgeList } from '../core/formats/edgeList.ts'
 import { addNode, moveNode } from '../core/operations.ts'
 import { createGraphStore } from '../store/graphStore.ts'
-import { convexHull } from '../viz/geometry.ts'
 import { buildOverlay } from '../viz/overlay.ts'
 import { residualArcs } from '../viz/residual.ts'
 import { frameAt, stepEnds } from './steps.ts'
@@ -128,15 +127,15 @@ describe('lớp phủ canvas', () => {
     expect(left[1]).toMatchObject({ from: sa.to, to: sa.from, forward: false })
   })
 
-  it('Tarjan: num/low dưới đỉnh, vùng bao cho thành phần nhiều đỉnh, cầu và khớp', () => {
+  it('Tarjan: num/low dưới đỉnh, mỗi thành phần một màu, cầu và khớp', () => {
     const graph = g('A B\nB C\nC A\nC D', true)
     const scc = runAlgorithm(tarjanScc(graph))
     const f = lastFrame(scc.events)
     const o = buildOverlay(graph, scc.result, f)
-    expect(o.hulls).toHaveLength(1)
-    expect([...o.hulls[0].nodes].sort()).toEqual(
-      [idOf(graph, 'A'), idOf(graph, 'B'), idOf(graph, 'C')].sort(),
-    )
+    const fill = (name: string) => o.nodes.get(idOf(graph, name))!.fill
+    expect(fill('A')).toBeDefined()
+    expect([fill('B'), fill('C')]).toEqual([fill('A'), fill('A')])
+    expect(fill('D')).not.toBe(fill('A'))
     expect(o.nodes.get(idOf(graph, 'A'))!.badge).toBe('0/0')
     const start = frameAt(scc.events, 1)
     expect(buildOverlay(graph, scc.result, start).nodes.get(idOf(graph, 'D'))!.cls).toContain('is-unseen')
@@ -147,18 +146,6 @@ describe('lớp phủ canvas', () => {
     const ob = buildOverlay(ug, br.result, fb)
     expect([...ob.edges].filter(([, l]) => l.cls.includes('is-bridge'))).toHaveLength(1)
     expect(ob.nodes.get(idOf(ug, 'C'))!.cls).toContain('is-articulation')
-  })
-
-  it('bao lồi bỏ điểm nằm trong', () => {
-    const hull = convexHull([
-      { x: 0, y: 0 },
-      { x: 10, y: 0 },
-      { x: 5, y: 3 },
-      { x: 10, y: 10 },
-      { x: 0, y: 10 },
-    ])
-    expect(hull).toHaveLength(4)
-    expect(convexHull([{ x: 1, y: 1 }])).toHaveLength(1)
   })
 })
 

@@ -9,6 +9,7 @@ import type { Graph, GraphEdge, NodeId } from '../core/types.ts'
 import { frameAt, stepEnds } from '../player/steps.ts'
 import { useGraphStore } from '../store/hooks.ts'
 import type { AlgorithmRunState } from '../store/graphStore.ts'
+import { componentColor } from '../viz/overlay.ts'
 
 type Kind = AlgorithmResult['kind']
 
@@ -24,12 +25,12 @@ interface Data {
 
 const MAX_ROWS = 60
 
-function Chips({ items, label }: { items: string[]; label: string }) {
+function Chips({ items, label, color }: { items: string[]; label: string; color?: (k: number) => string }) {
   if (items.length === 0) return <p className="hint">Chưa có gì.</p>
   return (
     <ol className="chip-list" aria-label={label}>
       {items.slice(0, MAX_ROWS).map((text, k) => (
-        <li key={k} className="chip">
+        <li key={k} className="chip" style={color && { background: color(k), color: '#1b2230' }}>
           {text}
         </li>
       ))}
@@ -222,9 +223,13 @@ function ComponentsTab({ state, names }: Data) {
     <>
       <Chips
         label="Các thành phần đã tìm được"
+        color={componentColor}
         items={state.components.map((c) => `{${c.map(names.node).join(', ')}}`)}
       />
-      <p className="hint">Liệt kê theo thứ tự Tarjan tìm ra, tức thứ tự topo ngược của đồ thị nén.</p>
+      <p className="hint">
+        Màu trùng với màu đỉnh trên canvas. Liệt kê theo thứ tự Tarjan tìm ra, tức thứ tự topo ngược của đồ
+        thị nén.
+      </p>
     </>
   )
 }

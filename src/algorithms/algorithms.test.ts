@@ -126,6 +126,10 @@ const sortSets = (sets: NodeId[][]) =>
 
 // ---------- Dijkstra ----------
 
+it('mã giả: mỗi dòng tối đa 40 ký tự để không tràn cửa sổ', () => {
+  for (const line of Object.values(PSEUDOCODE).flat()) expect(line.length).toBeLessThanOrEqual(40)
+})
+
 describe('Dijkstra', () => {
   it('ví dụ nhỏ: khoảng cách và đường đi', () => {
     const graph = g('A B 4\nA C 1\nC B 2\nB D 5\nC D 8')

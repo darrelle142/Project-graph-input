@@ -15,20 +15,23 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-describe('App', () => {
-  it('hiện 6 cách nhập và 3 thuật toán', () => {
-    render(<App />)
-    expect(screen.getAllByRole('tab')).toHaveLength(6)
-    expect(screen.getByText('Dijkstra')).toBeInTheDocument()
-    expect(screen.getByText('Luồng cực đại')).toBeInTheDocument()
-    expect(screen.getByText('Tarjan')).toBeInTheDocument()
-  })
+/** Bảng chọn là popover, jsdom coi là ẩn. */
+const pick = (name: string) => fireEvent.click(screen.getByText(name, { selector: '.menu-item strong' }))
 
-  it('chuyển tab cách nhập', () => {
+describe('App', () => {
+  it('bảng chọn có 6 cách nhập và 3 thuật toán, chọn thì mở cửa sổ, đóng được', () => {
     render(<App />)
-    const tab = screen.getByRole('tab', { name: 'Ma trận kề' })
-    fireEvent.click(tab)
-    expect(tab).toHaveAttribute('aria-selected', 'true')
+    const items = screen.getAllByRole('button', { hidden: true }).filter((b) => b.closest('[popover]'))
+    expect(items).toHaveLength(9)
+    expect(screen.queryByRole('complementary')).toBeNull()
+
+    pick('Ma trận kề')
+    pick('Tarjan')
+    expect(screen.getByRole('complementary', { name: 'Ma trận kề' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Tarjan' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng cửa sổ Ma trận kề' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng cửa sổ Tarjan' }))
+    expect(screen.queryByRole('complementary')).toBeNull()
   })
 
   it('không có server: báo trạng thái, nút Chia sẻ vẫn sao chép được link dài', async () => {
@@ -66,6 +69,7 @@ describe('canvas và phím tắt', () => {
     render(<App />)
     fireEvent.doubleClick(screen.getByRole('application'))
     expect(screen.getByText(/^6 đỉnh/)).toBeInTheDocument()
+    pick('Vẽ')
     fireEvent.click(screen.getByLabelText('Có hướng'))
     expect(screen.getByText(/có hướng, có trọng số$/)).toBeInTheDocument()
   })

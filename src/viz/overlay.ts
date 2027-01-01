@@ -1,4 +1,4 @@
-// Cách tô canvas tại một bước của trình phát: lớp CSS, nhãn phụ trên đỉnh, ống nước, vùng bao.
+// Cách tô canvas tại một bước của trình phát: lớp CSS, nhãn phụ trên đỉnh, ống nước, màu thành phần.
 // Chỉ đọc trạng thái phát lại; không biết gì về React.
 import type { AlgorithmResult } from '../algorithms/registry.ts'
 import { num } from '../algorithms/trace.ts'
@@ -11,6 +11,8 @@ export interface NodeLook {
   badge?: string
   /** 0 = gần nguồn (nóng), 1 = xa nhất (lạnh). */
   heat?: number
+  /** Màu nền riêng: màu của thành phần liên thông mạnh chứa đỉnh. */
+  fill?: string
 }
 
 export interface EdgeLook {
@@ -24,20 +26,13 @@ export interface EdgeLook {
 export interface Overlay {
   nodes: Map<NodeId, NodeLook>
   edges: Map<EdgeId, EdgeLook>
-  /** Vùng bao quanh mỗi thành phần liên thông mạnh có từ 2 đỉnh. */
-  hulls: { nodes: NodeId[]; color: string }[]
   /** Cạnh có hạt chạy dọc, kèm đỉnh xuất phát để hạt chạy đúng chiều. */
   flows: { edge: EdgeId; from: NodeId }[]
 }
 
-const HULL_COLORS = [
-  'var(--hl-mint)',
-  'var(--ink)',
-  'var(--hl-pink)',
-  'var(--heat-hot)',
-  '#8a5cd1',
-  'var(--hl-yellow)',
-]
+/** Màu của thành phần thứ k. Xoay sắc độ theo góc vàng nên các thành phần liền nhau luôn khác màu rõ. */
+export const componentColor = (k: number) => `oklch(0.82 0.11 ${Math.round(k * 137.5) % 360})`
+
 const EPS = 1e-9
 
 export function buildOverlay(
@@ -47,7 +42,7 @@ export function buildOverlay(
 ): Overlay {
   const nodes = new Map<NodeId, NodeLook>(graph.nodes.map((n) => [n.id, { cls: [] }]))
   const edges = new Map<EdgeId, EdgeLook>(graph.edges.map((e) => [e.id, { cls: [] }]))
-  const out: Overlay = { nodes, edges, hulls: [], flows: [] }
+  const out: Overlay = { nodes, edges, flows: [] }
   const byId = new Map(graph.edges.map((e) => [e.id, e]))
   const markNode = (id: NodeId, cls: string) => nodes.get(id)?.cls.push(cls)
   const markEdge = (id: EdgeId, cls: string) => edges.get(id)?.cls.push(cls)
@@ -121,7 +116,10 @@ export function buildOverlay(
     }
     for (const id of state.stack) markNode(id, 'on-stack')
     state.components.forEach((comp, k) => {
-      if (comp.length > 1) out.hulls.push({ nodes: comp, color: HULL_COLORS[k % HULL_COLORS.length] })
+      for (const id of comp) {
+        markNode(id, 'in-component')
+        nodes.get(id)!.fill = componentColor(k)
+      }
     })
     for (const id of state.bridges) markEdge(id, 'is-bridge')
     for (const id of state.articulation) markNode(id, 'is-articulation')

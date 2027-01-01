@@ -80,7 +80,7 @@
   fill: color-mix(in oklab, var(--heat-cold) calc(var(--heat, 0) * 100%), var(--heat-hot));
 }
 
-.node.is-settled > text:not(.node-tag, .node-badge) {
+.node:is(.is-settled, .in-component) > text:not(.node-tag, .node-badge) {
   fill: #1b2230;
 }
 
@@ -252,6 +252,17 @@
   border: 2px dashed currentColor;
 }
 
+.swatch--components {
+  width: 2.25rem;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    oklch(0.82 0.11 0) 33%,
+    oklch(0.82 0.11 138) 33% 67%,
+    oklch(0.82 0.11 275) 67%
+  );
+}
+
 .swatch--fill {
   border: 1px solid var(--graphite-soft);
   background: currentColor;
@@ -271,7 +282,7 @@
   stroke-dasharray: 8 5;
 }
 
-/* Tarjan: ngăn xếp và vùng bao */
+/* Tarjan: ngăn xếp và thành phần */
 .node.is-unseen circle {
   opacity: 0.45;
 }
@@ -281,21 +292,9 @@
   stroke-width: 3.5;
 }
 
-.hull {
-  fill: currentColor;
-  stroke: currentColor;
-  stroke-width: 68;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  opacity: 0.16;
-  pointer-events: none;
-  animation: hull-in 0.5s ease-out;
-}
-
-@keyframes hull-in {
-  from {
-    opacity: 0;
-  }
+/* Đỉnh đã thuộc một thành phần: mỗi thành phần một màu */
+.node.in-component circle {
+  fill: var(--fill);
 }
 
 .edge-group.is-bridge .edge {
@@ -344,6 +343,7 @@
 }
 
 .player-controls .icon-button {
+  flex: none;
   font-size: 1.125rem;
   color: var(--graphite);
 }
@@ -392,6 +392,7 @@
 .pseudocode {
   margin: 0 0 0.75rem;
   padding: 0.5rem 0 0.5rem 2rem;
+  overflow-x: auto;
   background: var(--paper);
   border-radius: var(--radius);
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
@@ -400,8 +401,11 @@
 }
 
 .pseudocode li {
+  /* Không ngắt dòng: cửa sổ quá hẹp thì cuộn ngang. */
+  width: max-content;
+  min-width: 100%;
   padding-right: 0.5rem;
-  white-space: pre-wrap;
+  white-space: pre;
   color: var(--graphite-soft);
 }
 

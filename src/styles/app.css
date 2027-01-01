@@ -24,28 +24,18 @@ button {
 }
 
 .app {
-  /* Chưa mở cửa sổ thuật toán, chưa đăng nhập: hai cột đó rộng bằng 0. */
-  --col-pages: 0;
-  --col-algo: 0;
+  /* Cột trang và hai cửa sổ rộng theo nội dung; không hiện thì cột đó bằng 0. */
   display: grid;
-  grid-template-columns: var(--col-pages) var(--panel-left) minmax(0, 1fr) var(--col-algo);
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     'top top top top'
     'pages input canvas algo';
   height: 100dvh;
-  /* Lưới chấm chạy liền từ canvas sang phía sau cửa sổ thuật toán. */
+  /* Lưới chấm chạy liền từ canvas sang phía sau các cửa sổ. */
   background-color: var(--paper);
   background-image: radial-gradient(var(--canvas-grid) 1.2px, transparent 1.4px);
   background-size: var(--grid-size) var(--grid-size);
-}
-
-.app--pages {
-  --col-pages: var(--panel-pages);
-}
-
-.app--algo {
-  --col-algo: calc(min(var(--algo-w), 50vw) + 0.75rem);
 }
 
 /* Thanh trên */
@@ -76,6 +66,12 @@ button {
   color: var(--ink);
 }
 
+.topbar-menus {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+}
+
 .graph-status {
   margin: 0;
   padding-left: 1rem;
@@ -100,49 +96,10 @@ button {
   font-weight: 600;
 }
 
-.panel--input {
-  grid-area: input;
-  border-right: 1px solid var(--grid);
-}
-
 .hint {
   margin: 0.75rem 0 0;
   color: var(--graphite-soft);
   font-size: var(--fs-sm);
-}
-
-/* Tab cách nhập: lưới 3 x 2 ô bằng nhau trong một khung (segmented control) */
-.method-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
-  padding: 3px;
-  background: var(--paper);
-  border: 1px solid var(--grid);
-  border-radius: calc(var(--radius) + 3px);
-}
-
-.method-tabs button {
-  padding: 0.375rem 0.25rem;
-  background: none;
-  border: 0;
-  border-radius: var(--radius);
-  color: var(--graphite-soft);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.method-tabs button:hover {
-  color: var(--graphite);
-}
-
-.method-tabs button[aria-selected='true'] {
-  background: var(--surface);
-  color: var(--graphite);
-  box-shadow:
-    0 0 0 1px var(--grid),
-    0 1px 2px rgb(27 34 48 / 0.08);
 }
 
 /* Canvas: lưới chấm để căn đỉnh, nhạt hơn mọi thứ vẽ lên trên */
@@ -197,23 +154,23 @@ button {
   color: var(--graphite-soft);
 }
 
-@media (max-width: 1280px) {
-  .app--pages {
-    --panel-left: 300px;
-  }
-}
-
 @media (max-width: 900px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto var(--canvas-h) auto auto;
-    grid-template-areas: 'top' 'pages' 'canvas' 'algo' 'input';
+    grid-template-areas: 'top' 'pages' 'canvas' 'input' 'algo';
     height: auto;
   }
 
-  .panel--input {
-    border: 0;
-    border-top: 1px solid var(--grid);
+  /* Hai nút chọn xuống dòng thứ hai */
+  .topbar {
+    flex-wrap: wrap;
+    padding-block: 0.5rem;
+  }
+
+  .topbar-menus {
+    order: 1;
+    flex-basis: 100%;
   }
 
   .graph-status {
@@ -224,7 +181,7 @@ button {
 @media (max-width: 600px) {
   .topbar {
     gap: 0.5rem;
-    padding: 0 0.5rem 0 0.75rem;
+    padding-inline: 0.75rem 0.5rem;
   }
 
   .topbar .topbar-button,

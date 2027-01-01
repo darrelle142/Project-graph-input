@@ -164,6 +164,27 @@ export function PageTitle({ ws }: { ws: Workspace }) {
 export function PagesSidebar({ ws }: { ws: Workspace }) {
   const pages = useWorkspace(ws, (s) => s.pages)
   const currentId = useWorkspace(ws, (s) => s.currentId)
+  const [open, setOpen] = useState(true)
+
+  const toggle = (
+    <button
+      type="button"
+      className="icon-button pages-toggle"
+      aria-label={open ? 'Thu gọn cột trang' : 'Mở cột trang'}
+      title={open ? 'Thu gọn' : 'Mở cột trang'}
+      aria-expanded={open}
+      onClick={() => setOpen(!open)}
+    >
+      {open ? '«' : '»'}
+    </button>
+  )
+  if (!open) {
+    return (
+      <nav className="pages is-collapsed" aria-label="Trang">
+        {toggle}
+      </nav>
+    )
+  }
 
   return (
     <nav className="pages" aria-labelledby="pages-heading">
@@ -172,6 +193,7 @@ export function PagesSidebar({ ws }: { ws: Workspace }) {
         <button type="button" className="topbar-button" onClick={() => void ws.create()}>
           + Trang mới
         </button>
+        {toggle}
       </div>
       <ul className="pages-list">
         {pages.map((p) => (

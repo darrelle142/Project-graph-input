@@ -1,11 +1,7 @@
-/* Bảng chọn thuật toán, mở từ nút trên thanh trên */
-.algo-menu-button {
-  flex: none;
-}
-
-.algo-menu {
+/* Bảng chọn mở từ nút trên thanh trên */
+.topbar-menu {
   position: fixed;
-  inset: 3.75rem auto auto min(var(--left), calc(100vw - 20.5rem));
+  inset: calc(var(--top) + 0.5rem) auto auto min(var(--left), calc(100vw - 20.5rem));
   width: 20rem;
   margin: 0;
   padding: 0.375rem;
@@ -16,11 +12,8 @@
   color: var(--graphite);
 }
 
-/* Chấm màu là màu của thuật toán trên canvas */
-.algo-card {
+.menu-item {
   display: grid;
-  grid-template-columns: 0.625rem 1fr;
-  column-gap: 0.75rem;
   width: 100%;
   padding: 0.625rem 0.75rem;
   border: 0;
@@ -30,41 +23,46 @@
   cursor: pointer;
 }
 
-.algo-card::before {
+/* Chấm màu riêng của từng thuật toán */
+.menu-item.has-dot {
+  grid-template-columns: 0.625rem 1fr;
+  column-gap: 0.75rem;
+}
+
+.menu-item.has-dot::before {
   content: '';
   grid-row: span 2;
   width: 0.625rem;
   height: 0.625rem;
   margin-top: 0.4rem;
   border-radius: 50%;
-  background: var(--algo-color);
+  background: var(--dot);
 }
 
-.algo-card:hover {
+.menu-item:hover {
   background: var(--paper);
 }
 
-.algo-card[aria-pressed='true'] {
+.menu-item[aria-pressed='true'] {
   background: var(--ink-soft);
 }
 
-.algo-card strong {
+.menu-item strong {
   font-weight: 600;
 }
 
-.algo-card span {
+.menu-item span {
   font-size: var(--fs-xs);
   color: var(--graphite-soft);
 }
 
-/* Cửa sổ thuật toán: neo góc trên bên phải, kéo mép trái, mép dưới hoặc góc để đổi kích thước */
-.algo-window {
-  grid-area: algo;
+/* Cửa sổ neo cạnh canvas; kéo mép phía canvas, mép dưới hoặc góc để đổi kích thước */
+.window {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: min(var(--algo-h), 100% - 1.5rem);
-  margin: 0.75rem 0.75rem 0.75rem 0;
+  width: min(var(--w), 40vw);
+  height: min(var(--h), 100% - 1.5rem);
   padding: 0;
   overflow: visible;
   border: 1px solid var(--grid);
@@ -72,7 +70,17 @@
   box-shadow: var(--shadow-float);
 }
 
-.algo-window-head {
+.window--left {
+  grid-area: input;
+  margin: 0.75rem 0 0.75rem 0.75rem;
+}
+
+.window--right {
+  grid-area: algo;
+  margin: 0.75rem 0.75rem 0.75rem 0;
+}
+
+.window-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -80,11 +88,11 @@
   border-bottom: 1px solid var(--grid);
 }
 
-.algo-window-head h2 {
+.window-head h2 {
   margin: 0;
 }
 
-.algo-window-body {
+.window-body {
   flex: 1;
   min-height: 0;
   padding: 0.875rem 1rem 1rem;
@@ -103,7 +111,7 @@
 }
 
 .resize-handle--x {
-  inset: 0.75rem auto 0.75rem -4px;
+  inset-block: 0.75rem;
   width: 7px;
   border-radius: 4px;
   cursor: ew-resize;
@@ -118,10 +126,26 @@
 
 .resize-handle--xy {
   bottom: -5px;
-  left: -5px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
+}
+
+.window--left > .resize-handle--x {
+  right: -4px;
+}
+
+.window--right > .resize-handle--x {
+  left: -4px;
+}
+
+.window--left > .resize-handle--xy {
+  right: -5px;
+  cursor: nwse-resize;
+}
+
+.window--right > .resize-handle--xy {
+  left: -5px;
   cursor: nesw-resize;
 }
 
@@ -129,7 +153,6 @@
 .algo-tablist {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 0.25rem;
   margin: 1rem 0 0.75rem;
   border-bottom: 1px solid var(--grid);
 }
@@ -165,7 +188,8 @@
 }
 
 @media (max-width: 900px) {
-  .algo-window {
+  .window {
+    width: auto;
     height: auto;
     margin: 0.75rem;
   }

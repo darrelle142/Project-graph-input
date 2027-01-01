@@ -52,7 +52,7 @@ export function* tarjanScc(g: Graph, params: TarjanParams = {}): AlgorithmRun<Sc
   let counter = 0
   const frames: Frame[] = []
   function* enter(u: NodeId, via?: EdgeId): Generator<TraceEvent, void> {
-    yield { type: 'line', line: 2 }
+    yield { type: 'line', line: 3 }
     num[u] = low[u] = counter++
     stack.push(u)
     onStack.add(u)
@@ -73,13 +73,13 @@ export function* tarjanScc(g: Graph, params: TarjanParams = {}): AlgorithmRun<Sc
       const list: Neighbor[] = adj.get(u) ?? []
       if (frame.i < list.length) {
         const { to: v, edge } = list[frame.i++]
-        yield { type: 'line', line: 3 }
+        yield { type: 'line', line: 4 }
         if (!(v in num)) {
-          yield { type: 'line', line: 4 }
+          yield { type: 'line', line: 5 }
           yield { type: 'note', text: `Đi theo ${name.edge(u, v)} tới đỉnh mới ${name.node(v)}` }
           yield* enter(v, edge.id)
         } else if (onStack.has(v)) {
-          yield { type: 'line', line: 5 }
+          yield { type: 'line', line: 8 }
           if (num[v] < low[u]) {
             low[u] = num[v]
             yield { type: 'low', node: u, low: low[u], via: edge.id }
@@ -94,9 +94,9 @@ export function* tarjanScc(g: Graph, params: TarjanParams = {}): AlgorithmRun<Sc
 
       // u đã xét hết cạnh.
       frames.pop()
-      yield { type: 'line', line: 6 }
+      yield { type: 'line', line: 9 }
       if (low[u] === num[u]) {
-        yield { type: 'line', line: 7 }
+        yield { type: 'line', line: 10 }
         const comp: NodeId[] = []
         for (;;) {
           const w = stack.pop()!
@@ -114,7 +114,7 @@ export function* tarjanScc(g: Graph, params: TarjanParams = {}): AlgorithmRun<Sc
       }
       const parent = frames[frames.length - 1]
       if (parent && low[u] < low[parent.u]) {
-        yield { type: 'line', line: 4 }
+        yield { type: 'line', line: 6 }
         low[parent.u] = low[u]
         yield { type: 'low', node: parent.u, low: low[u], via: frame.via! }
       }
@@ -174,7 +174,7 @@ export function* tarjanBridges(g: Graph, params: TarjanParams = {}): AlgorithmRu
           yield { type: 'note', text: `Đi theo ${name.edge(u, v)} tới đỉnh mới ${name.node(v)}` }
           yield* enter(v, edge.id)
         } else if (num[v] < low[u]) {
-          yield { type: 'line', line: 7 }
+          yield { type: 'line', line: 10 }
           low[u] = num[v]
           yield { type: 'low', node: u, low: low[u], via: edge.id }
           yield {
@@ -189,12 +189,12 @@ export function* tarjanBridges(g: Graph, params: TarjanParams = {}): AlgorithmRu
       const parent = frames[frames.length - 1]
       if (!parent) continue
       const p = parent.u
-      yield { type: 'line', line: 4 }
+      yield { type: 'line', line: 5 }
       if (low[u] < low[p]) {
         low[p] = low[u]
         yield { type: 'low', node: p, low: low[p], via: frame.via! }
       }
-      yield { type: 'line', line: 5 }
+      yield { type: 'line', line: 6 }
       if (low[u] > num[p]) {
         bridges.push(frame.via!)
         yield { type: 'bridge', edge: frame.via! }
@@ -203,8 +203,9 @@ export function* tarjanBridges(g: Graph, params: TarjanParams = {}): AlgorithmRu
           text: `low[${name.node(u)}] = ${low[u]} > num[${name.node(p)}] = ${num[p]}: ${name.edge(p, u)} là cầu`,
         }
       }
-      yield { type: 'line', line: 6 }
+      yield { type: 'line', line: 7 }
       if (p !== root && low[u] >= num[p] && !articulation.has(p)) {
+        yield { type: 'line', line: 8 }
         articulation.add(p)
         yield { type: 'articulation', node: p }
         yield {
@@ -214,7 +215,7 @@ export function* tarjanBridges(g: Graph, params: TarjanParams = {}): AlgorithmRu
       }
     }
 
-    yield { type: 'line', line: 8 }
+    yield { type: 'line', line: 11 }
     if (rootChildren >= 2) {
       articulation.add(root)
       yield { type: 'articulation', node: root }

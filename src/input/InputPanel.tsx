@@ -1,17 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { setDirected, setWeighted } from '../core/operations.ts'
 import { useGraphStore, useGraphStoreApi } from '../store/hooks.ts'
-
-export type InputMethod = 'draw' | 'text' | 'matrix' | 'adjacency' | 'import' | 'generator'
-
-const INPUT_METHODS: { id: InputMethod; name: string }[] = [
-  { id: 'draw', name: 'Vẽ' },
-  { id: 'text', name: 'Văn bản' },
-  { id: 'matrix', name: 'Ma trận kề' },
-  { id: 'adjacency', name: 'Danh sách kề' },
-  { id: 'import', name: 'Import file' },
-  { id: 'generator', name: 'Sinh mẫu' },
-]
 
 function GraphFlags() {
   const api = useGraphStoreApi()
@@ -69,31 +58,11 @@ export function DrawHelp() {
   )
 }
 
-export function InputPanel({ panels }: { panels: Record<InputMethod, ReactNode> }) {
-  const [method, setMethod] = useState<InputMethod>('draw')
-
+export function InputPanel({ children }: { children: ReactNode }) {
   return (
-    <section className="panel panel--input" aria-labelledby="input-heading">
-      <h2 id="input-heading">Nhập đồ thị</h2>
+    <>
       <GraphFlags />
-      <div className="method-tabs" role="tablist" aria-label="Cách nhập">
-        {INPUT_METHODS.map((m) => (
-          <button
-            key={m.id}
-            id={`tab-${m.id}`}
-            type="button"
-            role="tab"
-            aria-selected={m.id === method}
-            aria-controls="input-tabpanel"
-            onClick={() => setMethod(m.id)}
-          >
-            {m.name}
-          </button>
-        ))}
-      </div>
-      <div id="input-tabpanel" role="tabpanel" aria-labelledby={`tab-${method}`} className="method-body">
-        {panels[method]}
-      </div>
-    </section>
+      <div className="method-body">{children}</div>
+    </>
   )
 }
