@@ -28,13 +28,16 @@ const MAX_ROWS = 60
 function Chips({ items, label, color }: { items: string[]; label: string; color?: (k: number) => string }) {
   if (items.length === 0) return <p className="hint">Chưa có gì.</p>
   return (
-    <ol className="chip-list" aria-label={label}>
-      {items.slice(0, MAX_ROWS).map((text, k) => (
-        <li key={k} className="chip" style={color && { background: color(k), color: '#1b2230' }}>
-          {text}
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="chip-list" aria-label={label}>
+        {items.slice(0, MAX_ROWS).map((text, k) => (
+          <li key={k} className="chip" style={color && { background: color(k), color: '#1b2230' }}>
+            {text}
+          </li>
+        ))}
+      </ol>
+      {items.length > MAX_ROWS && <p className="hint">Chỉ hiện {MAX_ROWS} mục đầu tiên.</p>}
+    </>
   )
 }
 
@@ -319,7 +322,7 @@ export function AlgorithmTabs({ kind, run }: { kind: Kind; run: AlgorithmRunStat
           </button>
         ))}
       </div>
-      <div id="algo-tabpanel" className="algo-tabpanel" role="tabpanel" aria-label={active}>
+      <div key={active} id="algo-tabpanel" className="algo-tabpanel" role="tabpanel" aria-label={active}>
         {!View ? (
           <Pseudocode kind={kind} line={playing ? frame?.state.line : undefined} />
         ) : shown && frame ? (

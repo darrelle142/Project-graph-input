@@ -10,6 +10,25 @@
   border-radius: var(--radius-float);
   box-shadow: var(--shadow-float);
   color: var(--graphite);
+  opacity: 0;
+  translate: 0 -0.5rem;
+  transition:
+    opacity 0.18s ease-out,
+    translate 0.18s ease-out,
+    overlay 0.18s allow-discrete,
+    display 0.18s allow-discrete;
+}
+
+.topbar-menu:popover-open {
+  opacity: 1;
+  translate: 0;
+}
+
+@starting-style {
+  .topbar-menu:popover-open {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
 }
 
 .menu-item {
@@ -58,16 +77,20 @@
 
 /* Cửa sổ neo cạnh canvas; kéo mép phía canvas, mép dưới hoặc góc để đổi kích thước */
 .window {
+  --width: min(var(--w), 40vw);
   position: relative;
   display: flex;
   flex-direction: column;
-  width: min(var(--w), 40vw);
+  width: var(--width);
   height: min(var(--h), 100% - 1.5rem);
   padding: 0;
   overflow: visible;
   border: 1px solid var(--grid);
   border-radius: var(--radius-float);
   box-shadow: var(--shadow-float);
+  transition:
+    margin var(--slide),
+    opacity var(--slide);
 }
 
 .window--left {
@@ -78,6 +101,33 @@
 .window--right {
   grid-area: algo;
   margin: 0.75rem 0.75rem 0.75rem 0;
+}
+
+/* Trượt bằng lề âm: cột của cửa sổ hẹp dần về 0 nên canvas giãn ra theo, không nhảy. */
+.window.is-closing {
+  opacity: 0;
+}
+
+.window--left.is-closing {
+  margin-left: calc(-1 * var(--width));
+}
+
+.window--right.is-closing {
+  margin-right: calc(-1 * var(--width));
+}
+
+@starting-style {
+  .window {
+    opacity: 0;
+  }
+
+  .window--left {
+    margin-left: calc(-1 * var(--width));
+  }
+
+  .window--right {
+    margin-right: calc(-1 * var(--width));
+  }
 }
 
 .window-head {
@@ -95,7 +145,7 @@
 .window-body {
   flex: 1;
   min-height: 0;
-  padding: 0.875rem 1rem 1rem;
+  padding: 1rem 1.125rem 1.25rem;
   overflow-y: auto;
 }
 
@@ -151,6 +201,8 @@
 
 /* Tab con */
 .algo-tablist {
+  position: relative;
+  anchor-scope: --tab;
   display: flex;
   flex-wrap: wrap;
   margin: 1rem 0 0.75rem;
@@ -174,12 +226,47 @@
 }
 
 .algo-tablist button[aria-selected='true'] {
-  border-color: var(--ink);
+  anchor-name: --tab;
   color: var(--graphite);
+}
+
+/* Gạch chân neo vào tab đang chọn nên trượt theo khi đổi tab */
+.algo-tablist::after {
+  content: '';
+  position: absolute;
+  position-anchor: --tab;
+  top: calc(anchor(bottom) - 2px);
+  left: anchor(left);
+  width: anchor-size(width);
+  height: 2px;
+  background: var(--ink);
+  transition:
+    top var(--slide),
+    left var(--slide),
+    width var(--slide);
+}
+
+/* Trình duyệt cũ chưa có anchor: gạch chân đứng yên dưới tab đang chọn */
+@supports not (anchor-name: --tab) {
+  .algo-tablist::after {
+    content: none;
+  }
+
+  .algo-tablist button[aria-selected='true'] {
+    border-color: var(--ink);
+  }
 }
 
 .algo-tabpanel {
   font-size: var(--fs-sm);
+  animation: tab-in 0.22s ease-out;
+}
+
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
 }
 
 .result-table tr.is-changed th,
@@ -192,6 +279,17 @@
     width: auto;
     height: auto;
     margin: 0.75rem;
+  }
+
+  /* Một cột: chỉ mờ dần, không trượt ngang */
+  .window.is-closing {
+    margin: 0.75rem;
+  }
+
+  @starting-style {
+    .window {
+      margin: 0.75rem;
+    }
   }
 
   .resize-handle {

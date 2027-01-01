@@ -291,6 +291,7 @@ Cố tình chưa làm: đăng nhập bằng Google, xác thực email, quên m�
 - [x] Tarjan: `num/low` dưới đỉnh, cột ngăn xếp có hiệu ứng trượt, mỗi thành phần một màu (tab "Thành phần" dùng cùng màu), cầu nhấp nháy đứt nét, khớp viền đứt.
 - [x] Nút "Thuật toán" trên thanh trên mở bảng chọn; chọn xong thì cửa sổ của thuật toán hiện bên phải, kéo mép trái, mép dưới hoặc góc để đổi kích thước, đóng lại thì canvas rộng ra. Tab con theo thuật toán: Dijkstra có mảng dist, hàng đợi; luồng cực đại có luồng, đường tăng luồng; Tarjan có num và low, ngăn xếp, thành phần (hoặc cầu và khớp). Tab mã giả xem được trước khi chạy, mỗi dòng tối đa 40 ký tự nên không bị ngắt.
 - [x] Nút "Nhập đồ thị" cạnh nút "Thuật toán" thay cho cột nhập cố định: chọn cách nhập thì cửa sổ mở bên trái canvas, cũng đổi được kích thước. Cột "Trang" thu gọn được bằng nút «.
+- [x] Chuyển cảnh giao diện bằng CSS: bảng chọn trượt xuống và mờ dần, gạch chân trượt giữa các tab, cửa sổ và cột "Trang" trượt vào/ra (canvas giãn theo). Bật giảm chuyển động thì tắt hết.
 - [x] Kéo đỉnh khi đang phát không làm đóng trình phát; sửa cấu trúc đồ thị, chạy lại hoặc đổi thuật toán thì đóng.
 - [ ] Chưa làm: vòng sóng lan từ nguồn, mũi tên cong chỉ cạnh làm `low` giảm, nút "Nén đồ thị".
 

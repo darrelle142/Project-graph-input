@@ -32,6 +32,8 @@ button {
     'top top top top'
     'pages input canvas algo';
   height: 100dvh;
+  /* Cửa sổ trượt ra ngoài mép màn hình khi đóng */
+  overflow-x: clip;
   /* Lưới chấm chạy liền từ canvas sang phía sau các cửa sổ. */
   background-color: var(--paper);
   background-image: radial-gradient(var(--canvas-grid) 1.2px, transparent 1.4px);

@@ -5,7 +5,7 @@ import { AdjacencyEditor } from '../input/adjacency/AdjacencyEditor.tsx'
 import { GraphCanvas } from '../input/canvas/GraphCanvas.tsx'
 import { GeneratorPanel } from '../input/generator/GeneratorPanel.tsx'
 import { ImportPanel } from '../input/import/ImportPanel.tsx'
-import { DrawHelp, InputPanel } from '../input/InputPanel.tsx'
+import { DrawHelp, GraphFlags } from '../input/InputPanel.tsx'
 import { MatrixEditor } from '../input/matrix/MatrixEditor.tsx'
 import { INPUT_METHODS, type InputMethod } from '../input/methods.ts'
 import { AlgorithmPanel } from '../panel/AlgorithmPanel.tsx'
@@ -52,8 +52,8 @@ export default function App() {
   const algorithmOpen = useStore(store, (s) => s.algorithmOpen)
   const algorithm = useStore(store, (s) => s.algorithm)
   const { setAlgorithm, closeAlgorithm } = store.getState()
-  /** Cách nhập đang mở trong cửa sổ bên trái; null = đóng. */
-  const [input, setInput] = useState<InputMethod | null>(null)
+  const [input, setInput] = useState<InputMethod>('draw')
+  const [inputOpen, setInputOpen] = useState(false)
   const { theme, toggleTheme } = useTheme()
   useShortcuts(store)
 
@@ -107,7 +107,15 @@ export default function App() {
           <PageTitle ws={workspace} />
           <GraphStatus />
           <nav className="topbar-menus" aria-label="Công cụ">
-            <TopbarMenu label="Nhập đồ thị" items={INPUT_METHODS} current={input} onPick={setInput} />
+            <TopbarMenu
+              label="Nhập đồ thị"
+              items={INPUT_METHODS}
+              current={inputOpen ? input : null}
+              onPick={(method) => {
+                setInput(method)
+                setInputOpen(true)
+              }}
+            />
             <TopbarMenu
               label="Thuật toán"
               items={ALGORITHMS}
@@ -125,12 +133,14 @@ export default function App() {
 
         {hasPages && <PagesSidebar ws={workspace} />}
         <FloatingWindow
-          open={input !== null}
+          open={inputOpen}
           side="left"
-          title={INPUT_METHODS.find((m) => m.key === input)?.name ?? ''}
-          onClose={() => setInput(null)}
+          title={INPUT_METHODS.find((m) => m.key === input)!.name}
+          onClose={() => setInputOpen(false)}
         >
-          <InputPanel>{input && PANELS[input]}</InputPanel>
+          {/* Sinh mẫu có công tắc riêng cho đồ thị sắp tạo. */}
+          {input !== 'generator' && <GraphFlags />}
+          {PANELS[input]}
         </FloatingWindow>
 
         <main className="canvas" aria-label="Canvas đồ thị">

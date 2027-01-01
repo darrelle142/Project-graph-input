@@ -166,60 +166,51 @@ export function PagesSidebar({ ws }: { ws: Workspace }) {
   const currentId = useWorkspace(ws, (s) => s.currentId)
   const [open, setOpen] = useState(true)
 
-  const toggle = (
-    <button
-      type="button"
-      className="icon-button pages-toggle"
-      aria-label={open ? 'Thu gọn cột trang' : 'Mở cột trang'}
-      title={open ? 'Thu gọn' : 'Mở cột trang'}
-      aria-expanded={open}
-      onClick={() => setOpen(!open)}
-    >
-      {open ? '«' : '»'}
-    </button>
-  )
-  if (!open) {
-    return (
-      <nav className="pages is-collapsed" aria-label="Trang">
-        {toggle}
-      </nav>
-    )
-  }
-
   return (
-    <nav className="pages" aria-labelledby="pages-heading">
-      <div className="pages-head">
-        <h2 id="pages-heading">Trang</h2>
-        <button type="button" className="topbar-button" onClick={() => void ws.create()}>
-          + Trang mới
-        </button>
-        {toggle}
+    <nav className={open ? 'pages' : 'pages is-collapsed'} aria-label="Trang">
+      <button
+        type="button"
+        className="icon-button pages-toggle"
+        aria-label={open ? 'Thu gọn cột trang' : 'Mở cột trang'}
+        title={open ? 'Thu gọn' : 'Mở cột trang'}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? '«' : '»'}
+      </button>
+      <div className="pages-body" inert={!open}>
+        <div className="pages-head">
+          <h2>Trang</h2>
+          <button type="button" className="topbar-button" onClick={() => void ws.create()}>
+            + Trang mới
+          </button>
+        </div>
+        <ul className="pages-list">
+          {pages.map((p) => (
+            <li key={p.id} className={p.id === currentId ? 'is-current' : undefined}>
+              <button
+                type="button"
+                className="page-link"
+                aria-current={p.id === currentId ? 'page' : undefined}
+                onClick={() => void ws.open(p.id)}
+              >
+                {p.title}
+              </button>
+              <button
+                type="button"
+                className="page-delete"
+                aria-label={`Xóa trang ${p.title}`}
+                title="Xóa trang"
+                onClick={() => {
+                  if (confirm(`Xóa trang "${p.title}"? Không khôi phục lại được.`)) void ws.remove(p.id)
+                }}
+              >
+                ✕
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul className="pages-list">
-        {pages.map((p) => (
-          <li key={p.id} className={p.id === currentId ? 'is-current' : undefined}>
-            <button
-              type="button"
-              className="page-link"
-              aria-current={p.id === currentId ? 'page' : undefined}
-              onClick={() => void ws.open(p.id)}
-            >
-              {p.title}
-            </button>
-            <button
-              type="button"
-              className="page-delete"
-              aria-label={`Xóa trang ${p.title}`}
-              title="Xóa trang"
-              onClick={() => {
-                if (confirm(`Xóa trang "${p.title}"? Không khôi phục lại được.`)) void ws.remove(p.id)
-              }}
-            >
-              ✕
-            </button>
-          </li>
-        ))}
-      </ul>
     </nav>
   )
 }

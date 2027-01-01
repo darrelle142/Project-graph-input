@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetApiState } from '../api/client.ts'
 import App from './App.tsx'
@@ -19,7 +19,7 @@ afterEach(() => vi.unstubAllGlobals())
 const pick = (name: string) => fireEvent.click(screen.getByText(name, { selector: '.menu-item strong' }))
 
 describe('App', () => {
-  it('bảng chọn có 6 cách nhập và 3 thuật toán, chọn thì mở cửa sổ, đóng được', () => {
+  it('bảng chọn có 6 cách nhập và 3 thuật toán, chọn thì mở cửa sổ, đóng được', async () => {
     render(<App />)
     const items = screen.getAllByRole('button', { hidden: true }).filter((b) => b.closest('[popover]'))
     expect(items).toHaveLength(9)
@@ -31,7 +31,8 @@ describe('App', () => {
     expect(screen.getByRole('complementary', { name: 'Tarjan' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Đóng cửa sổ Ma trận kề' }))
     fireEvent.click(screen.getByRole('button', { name: 'Đóng cửa sổ Tarjan' }))
-    expect(screen.queryByRole('complementary')).toBeNull()
+    // Trượt ra xong mới gỡ khỏi trang.
+    await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull())
   })
 
   it('không có server: báo trạng thái, nút Chia sẻ vẫn sao chép được link dài', async () => {

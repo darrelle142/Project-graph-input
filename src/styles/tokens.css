@@ -20,12 +20,12 @@
   --fs-sm: 0.8125rem;
   --fs-md: 0.9375rem;
   --fs-lg: 1.125rem;
-  --fs-xl: 1.5625rem;
   --radius: 6px;
   --radius-float: 10px;
 
   --grid-size: 24px;
   --canvas-h: 55dvh;
+  --slide: 0.26s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 :root[data-theme='dark'] {

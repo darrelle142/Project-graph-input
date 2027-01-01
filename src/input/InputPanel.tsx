@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
 import { setDirected, setWeighted } from '../core/operations.ts'
 import { useGraphStore, useGraphStoreApi } from '../store/hooks.ts'
 
-function GraphFlags() {
+/** Công tắc đổi thuộc tính của đồ thị đang mở, hiện ở đầu cửa sổ nhập. */
+export function GraphFlags() {
   const api = useGraphStoreApi()
   const directed = useGraphStore((s) => s.history.present.directed)
   const weighted = useGraphStore((s) => s.history.present.weighted)
@@ -55,14 +55,5 @@ export function DrawHelp() {
         <dd>Kéo chỗ trống; lăn chuột để phóng to</dd>
       </dl>
     </div>
-  )
-}
-
-export function InputPanel({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <GraphFlags />
-      <div className="method-body">{children}</div>
-    </>
   )
 }
