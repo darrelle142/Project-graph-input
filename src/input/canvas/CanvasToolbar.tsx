@@ -1,4 +1,5 @@
 import { useGraphStore, useGraphStoreApi } from '../../store/hooks.ts'
+import { ToolButton } from '../../ui/ToolButton.tsx'
 import { relayout } from '../../viz/layout.ts'
 
 export function CanvasToolbar({ onFit }: { onFit: () => void }) {
@@ -6,43 +7,35 @@ export function CanvasToolbar({ onFit }: { onFit: () => void }) {
   const tool = useGraphStore((s) => s.tool)
   const canUndo = useGraphStore((s) => s.history.past.length > 0)
   const canRedo = useGraphStore((s) => s.history.future.length > 0)
+  const { setTool, commit, undo, redo } = api.getState()
 
   return (
-    <div className="canvas-toolbar" role="toolbar" aria-label="Công cụ canvas">
-      <div className="segmented" role="group" aria-label="Chế độ">
-        <button
-          type="button"
-          aria-pressed={tool === 'select'}
-          onClick={() => api.getState().setTool('select')}
-        >
-          Chọn và kéo <kbd>V</kbd>
-        </button>
-        <button
-          type="button"
-          aria-pressed={tool === 'connect'}
-          onClick={() => api.getState().setTool('connect')}
-        >
-          Nối cạnh <kbd>E</kbd>
-        </button>
-      </div>
-      <button
-        type="button"
+    <div className="tool-group canvas-toolbar" role="toolbar" aria-label="Công cụ canvas">
+      <ToolButton
+        icon="cursor"
+        label="Chọn và kéo"
+        keys="V"
+        aria-pressed={tool === 'select'}
+        onClick={() => setTool('select')}
+      />
+      <ToolButton
+        icon="connect"
+        label="Nối cạnh"
+        keys="E"
+        aria-pressed={tool === 'connect'}
+        onClick={() => setTool('connect')}
+      />
+      <span className="tool-divider" />
+      <ToolButton
+        icon="layout"
+        label="Sắp xếp lại"
         onClick={() => {
-          api.getState().commit(relayout, 'toolbar')
+          commit(relayout, 'toolbar')
           requestAnimationFrame(onFit)
         }}
-      >
-        Sắp xếp lại
-      </button>
-      <button type="button" onClick={onFit}>
-        Vừa khung
-      </button>
-      <button type="button" disabled={!canUndo} onClick={() => api.getState().undo()} title="Ctrl+Z">
-        Hoàn tác
-      </button>
-      <button type="button" disabled={!canRedo} onClick={() => api.getState().redo()} title="Ctrl+Y">
-        Làm lại
-      </button>
+      />
+      <ToolButton icon="undo" label="Hoàn tác" keys="Ctrl+Z" disabled={!canUndo} onClick={undo} />
+      <ToolButton icon="redo" label="Làm lại" keys="Ctrl+Y" disabled={!canRedo} onClick={redo} />
     </div>
   )
 }

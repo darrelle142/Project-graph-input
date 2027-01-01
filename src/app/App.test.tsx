@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetApiState } from '../api/client.ts'
 import App from './App.tsx'
@@ -106,5 +106,33 @@ describe('canvas và phím tắt', () => {
     })
     expect(screen.getByLabelText('Tên đỉnh')).toHaveValue('B')
     expect(screen.getByText(/^5 đỉnh/)).toBeInTheDocument()
+  })
+})
+
+describe('màn hình chào và thu phóng', () => {
+  it('canvas trống: chọn đồ thị mẫu thì nạp đồ thị và mở đúng thuật toán', () => {
+    render(<App />)
+    for (const name of ['A', 'B', 'C', 'D', 'E']) {
+      const node = screen.getByText(name, { selector: 'text' })
+      fireEvent.pointerDown(node, { button: 0 })
+      fireEvent.pointerUp(screen.getByRole('application'))
+      fireEvent.keyDown(document.body, { key: 'Delete' })
+    }
+    const welcome = screen.getByRole('region', { name: 'Bắt đầu một đồ thị' })
+    fireEvent.click(within(welcome).getByRole('button', { name: 'Luồng cực đại' }))
+    expect(welcome).not.toBeInTheDocument()
+    expect(screen.getByText('6 đỉnh, 8 cạnh, có hướng, có trọng số')).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Luồng cực đại' })).toBeInTheDocument()
+  })
+
+  it('nút thu phóng đổi tỉ lệ, bấm vào số thì về 100%', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Phóng to' }))
+    fireEvent.click(screen.getByRole('button', { name: '125%' }))
+    expect(screen.getByRole('button', { name: '100%' })).toBeInTheDocument()
+    // Sửa đồ thị không được làm mất mức thu phóng.
+    fireEvent.click(screen.getByRole('button', { name: 'Phóng to' }))
+    fireEvent.keyDown(document.body, { key: 'n' })
+    expect(screen.getByRole('button', { name: '125%' })).toBeInTheDocument()
   })
 })

@@ -26,7 +26,7 @@ export interface AlgorithmInfo {
   key: AlgorithmKey
   name: string
   desc: string
-  /** Màu bút dạ quang của thuật toán (biến CSS). */
+  /** Màu nhấn của thuật toán trong hình minh họa (biến CSS). */
   color: string
   params: ParamSpec[]
   /** Giá trị mặc định hợp lý cho đồ thị hiện tại. */
@@ -47,7 +47,7 @@ export const ALGORITHMS: AlgorithmInfo[] = [
     key: 'dijkstra',
     name: 'Dijkstra',
     desc: 'Đường đi ngắn nhất từ một đỉnh',
-    color: 'var(--hl-yellow)',
+    color: 'var(--heat-hot)',
     params: [
       { key: 'source', kind: 'node', label: 'Đỉnh nguồn', tag: 'nguồn' },
       { key: 'target', kind: 'node', label: 'Đỉnh đích', optional: true, tag: 'đích' },

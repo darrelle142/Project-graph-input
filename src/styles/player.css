@@ -182,13 +182,6 @@
   pointer-events: none;
 }
 
-/* Canvas hẹp thì thanh công cụ xuống hai dòng */
-@container (max-width: 590px) {
-  .canvas-panes.is-playing {
-    padding-top: 5.5rem;
-  }
-}
-
 @container (max-aspect-ratio: 2/3) {
   .canvas-panes {
     flex-direction: column;
@@ -345,7 +338,6 @@
 
 .player-controls .icon-button {
   flex: none;
-  font-size: 1.125rem;
   color: var(--graphite);
 }
 
@@ -357,7 +349,6 @@
 .player-controls .player-play {
   background: var(--ink);
   color: var(--surface);
-  font-size: 0.8rem;
 }
 
 .player-timeline {

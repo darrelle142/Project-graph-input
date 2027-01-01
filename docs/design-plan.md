@@ -90,7 +90,7 @@ Góp ý ngày 24/12/2026: giao diện cũ trông như đồ chơi. Ẩn dụ "v�
 | `graphite` | `#1B2230` | `#E6EAF0` | Chữ chính, đỉnh, cạnh |
 | `ink` | `#2453C9` | `#8DB4FF` | Màu nhấn duy nhất: nút chính, lựa chọn, focus |
 
-Màu dạ quang (vàng, hồng, bạc hà) chỉ còn ở canvas và các chấm màu nhỏ đánh dấu thuật toán.
+Màu dạ quang (vàng, hồng, bạc hà) chỉ còn ở canvas và hình minh họa nhỏ của thuật toán.
 
 ### Bố cục
 

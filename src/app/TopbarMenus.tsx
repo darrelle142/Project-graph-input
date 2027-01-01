@@ -3,6 +3,7 @@ import { saveGraphOnServer, serverStatus } from '../api/client.ts'
 import type { Graph } from '../core/types.ts'
 import { useGraphStoreApi } from '../store/hooks.ts'
 import { shareUrl } from '../store/persistence.ts'
+import { Icon } from '../ui/Icon.tsx'
 import { showToast, toastStore } from './toast.ts'
 
 /** Có server: lưu đồ thị, link ngắn `?id=...`. Không có: nén cả đồ thị vào `#g=...`. */
@@ -77,9 +78,10 @@ const STATUS_TEXT = {
 export function ServerBadge() {
   const status = useSyncExternalStore(serverStatus.subscribe, serverStatus.get)
   return (
-    <p className={`server-badge server-badge--${status}`} role="status">
+    <p className={`server-badge server-badge--${status}`} role="status" title={STATUS_TEXT[status]}>
       <span className="server-dot" aria-hidden="true" />
-      {STATUS_TEXT[status]}
+      {/* Mọi thứ bình thường thì chỉ cần chấm màu; mất server mới hiện chữ. */}
+      <span className={status === 'offline' ? undefined : 'visually-hidden'}>{STATUS_TEXT[status]}</span>
     </p>
   )
 }
@@ -101,16 +103,7 @@ export function ThemeButton({ theme, onToggle }: { theme: 'light' | 'dark'; onTo
   const label = theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'
   return (
     <button type="button" className="icon-button" onClick={onToggle} aria-label={label} title={label}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        {theme === 'dark' ? (
-          <>
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-          </>
-        ) : (
-          <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" />
-        )}
-      </svg>
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
     </button>
   )
 }

@@ -24,7 +24,7 @@ function setup(text: string, canvas = false) {
   render(
     <GraphStoreProvider store={store}>
       <Shortcuts store={store} />
-      {canvas && <GraphCanvas />}
+      {canvas && <GraphCanvas onImport={() => {}} />}
       <AlgorithmPanel />
     </GraphStoreProvider>,
   )

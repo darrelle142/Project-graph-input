@@ -1,15 +1,17 @@
 // Nút có bảng chọn trên thanh trên. Dùng popover của trình duyệt: bấm ra ngoài hoặc Esc là tự đóng.
-import { useId, useState, type CSSProperties } from 'react'
+import { useId, useState, type ComponentProps, type CSSProperties } from 'react'
+import { Icon } from '../ui/Icon.tsx'
+import { MenuArt } from '../ui/MenuArt.tsx'
 
 export interface MenuItem<K extends string> {
   key: K
   name: string
   desc: string
-  /** Chấm màu đứng trước tên. */
+  /** Màu nhấn của hình minh họa; mặc định là màu nhấn của app. */
   color?: string
 }
 
-export function TopbarMenu<K extends string>({
+export function TopbarMenu<K extends ComponentProps<typeof MenuArt>['name']>({
   label,
   items,
   current,
@@ -30,7 +32,8 @@ export function TopbarMenu<K extends string>({
         popoverTarget={id}
         onClick={(e) => setAt(e.currentTarget.getBoundingClientRect())}
       >
-        {label} <span aria-hidden="true">▾</span>
+        {label}
+        <Icon name="down" />
       </button>
       <div
         id={id}
@@ -45,10 +48,11 @@ export function TopbarMenu<K extends string>({
             popoverTarget={id}
             popoverTargetAction="hide"
             aria-pressed={item.key === current}
-            className={item.color ? 'menu-item has-dot' : 'menu-item'}
-            style={{ '--dot': item.color } as CSSProperties}
+            className="menu-item"
+            style={{ '--accent': item.color } as CSSProperties}
             onClick={() => onPick(item.key)}
           >
+            <MenuArt name={item.key} />
             <strong>{item.name}</strong>
             <span>{item.desc}</span>
           </button>

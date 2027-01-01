@@ -33,8 +33,10 @@
 
 .menu-item {
   display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.875rem;
   width: 100%;
-  padding: 0.625rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   border: 0;
   border-radius: var(--radius);
   background: none;
@@ -42,20 +44,41 @@
   cursor: pointer;
 }
 
-/* Chấm màu riêng của từng thuật toán */
-.menu-item.has-dot {
-  grid-template-columns: 0.625rem 1fr;
-  column-gap: 0.75rem;
+/* Hình minh họa: nét xám, phần quan trọng lấy màu nhấn */
+.menu-art {
+  width: 3rem;
+  fill: none;
+  stroke: color-mix(in srgb, var(--graphite-soft) 65%, var(--surface));
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.menu-item.has-dot::before {
-  content: '';
+.menu-art circle {
+  fill: var(--surface);
+}
+
+.menu-art .hi {
+  stroke: var(--accent, var(--ink));
+  stroke-width: 2.2;
+}
+
+.menu-art circle.hi {
+  fill: var(--accent, var(--ink));
+}
+
+.menu-art .thick {
+  stroke-width: 4.5;
+}
+
+.menu-art .area {
+  fill: color-mix(in srgb, var(--ink) 25%, var(--surface));
+  stroke: none;
+}
+
+.menu-item .menu-art {
   grid-row: span 2;
-  width: 0.625rem;
-  height: 0.625rem;
-  margin-top: 0.4rem;
-  border-radius: 50%;
-  background: var(--dot);
+  align-self: center;
 }
 
 .menu-item:hover {

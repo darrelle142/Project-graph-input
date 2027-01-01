@@ -292,10 +292,11 @@ Cố tình chưa làm: đăng nhập bằng Google, xác thực email, quên m�
 - [x] Nút "Thuật toán" trên thanh trên mở bảng chọn; chọn xong thì cửa sổ của thuật toán hiện bên phải, kéo mép trái, mép dưới hoặc góc để đổi kích thước, đóng lại thì canvas rộng ra. Tab con theo thuật toán: Dijkstra có mảng dist, hàng đợi; luồng cực đại có luồng, đường tăng luồng; Tarjan có num và low, ngăn xếp, thành phần (hoặc cầu và khớp). Tab mã giả xem được trước khi chạy, mỗi dòng tối đa 40 ký tự nên không bị ngắt.
 - [x] Nút "Nhập đồ thị" cạnh nút "Thuật toán" thay cho cột nhập cố định: chọn cách nhập thì cửa sổ mở bên trái canvas, cũng đổi được kích thước. Cột "Trang" thu gọn được bằng nút «.
 - [x] Chuyển cảnh giao diện bằng CSS: bảng chọn trượt xuống và mờ dần, gạch chân trượt giữa các tab, cửa sổ và cột "Trang" trượt vào/ra (canvas giãn theo). Bật giảm chuyển động thì tắt hết.
+- [x] Hoàn thiện giao diện: bộ icon riêng (`src/ui/Icon.tsx`), thanh công cụ chỉ còn icon kèm chú thích, cụm thu phóng ở góc trái dưới (canvas hẹp thì lên góc phải trên), màn hình chào với ba đồ thị mẫu khi canvas trống, hình minh họa trong hai bảng chọn, ảnh thu nhỏ và giờ sửa của từng trang (server tính từ đồ thị đã lưu), thanh trên chỉ hiện chữ trạng thái khi mất server.
 - [x] Kéo đỉnh khi đang phát không làm đóng trình phát; sửa cấu trúc đồ thị, chạy lại hoặc đổi thuật toán thì đóng.
 - [ ] Chưa làm: vòng sóng lan từ nguồn, mũi tên cong chỉ cạnh làm `low` giảm, nút "Nén đồ thị".
 
-> Kết quả: 369 test (10 test chia bước, lớp phủ, đồ thị dư và trạng thái trình phát; 9 test nội dung cửa sổ thuật toán và giao diện trình phát). Thử trên Chromium cả ba thuật toán: tự phát, tua, phím mũi tên, bật giảm chuyển động thì không còn hạt chạy; không có lỗi trong console.
+> Kết quả: 373 test (10 test chia bước, lớp phủ, đồ thị dư và trạng thái trình phát; 9 test nội dung cửa sổ thuật toán và giao diện trình phát). Thử trên Chromium cả ba thuật toán: tự phát, tua, phím mũi tên, bật giảm chuyển động thì không còn hạt chạy; không có lỗi trong console.
 
 ### Tính năng bổ sung (nếu còn thời gian)
 

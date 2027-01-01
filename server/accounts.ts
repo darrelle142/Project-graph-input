@@ -3,7 +3,8 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import type { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
-import { serializeJson } from '../src/core/formats/json.ts'
+import { parseJson, serializeJson } from '../src/core/formats/json.ts'
+import { thumbnail } from '../src/core/thumbnail.ts'
 import { HttpError, readBody, readGraph, type ApiResponse } from './http.ts'
 
 export const SESSION_COOKIE = 'gil_session'
@@ -71,7 +72,13 @@ interface PageRow {
   updated_at: number
 }
 
-const meta = (p: PageRow) => ({ id: p.id, title: p.title, createdAt: p.created_at, updatedAt: p.updated_at })
+const meta = (p: PageRow) => ({
+  id: p.id,
+  title: p.title,
+  createdAt: p.created_at,
+  updatedAt: p.updated_at,
+  thumb: thumbnail(parseJson(p.body).graph),
+})
 const EMPTY_GRAPH = serializeJson({ directed: false, weighted: true, nodes: [], edges: [] })
 
 export function createAccounts(db: DatabaseSync) {
@@ -105,9 +112,7 @@ export function createAccounts(db: DatabaseSync) {
   const deleteExpired = db.prepare('DELETE FROM sessions WHERE expires_at < ?')
   const sessionUser = db.prepare(`SELECT users.id, users.username FROM sessions
     JOIN users ON users.id = sessions.user_id WHERE token_hash = ? AND expires_at > ?`)
-  const listPages = db.prepare(
-    'SELECT id, title, created_at, updated_at FROM pages WHERE owner_id = ? ORDER BY created_at, rowid',
-  )
+  const listPages = db.prepare('SELECT * FROM pages WHERE owner_id = ? ORDER BY created_at, rowid')
   const countPages = db.prepare('SELECT count(*) AS n FROM pages WHERE owner_id = ?')
   const getPage = db.prepare('SELECT * FROM pages WHERE id = ? AND owner_id = ?')
   const insertPage = db.prepare(
@@ -208,7 +213,10 @@ export function createAccounts(db: DatabaseSync) {
         const id = randomBytes(9).toString('base64url')
         const now = Date.now()
         insertPage.run(id, user.id, title, graph, now, now)
-        return [201, JSON.stringify({ page: { id, title, createdAt: now, updatedAt: now } })]
+        return [
+          201,
+          JSON.stringify({ page: meta({ id, title, body: graph, created_at: now, updated_at: now }) }),
+        ]
       }
     }
 
@@ -224,7 +232,7 @@ export function createAccounts(db: DatabaseSync) {
         const graph = body.graph === undefined ? page.body : serializeJson(readGraph(body.graph))
         const now = Date.now()
         updatePage.run(title, graph, now, page.id, user.id)
-        return [200, JSON.stringify({ page: { ...meta(page), title, updatedAt: now } })]
+        return [200, JSON.stringify({ page: meta({ ...page, title, body: graph, updated_at: now }) })]
       }
       if (method === 'DELETE') {
         removePage.run(page.id, user.id)

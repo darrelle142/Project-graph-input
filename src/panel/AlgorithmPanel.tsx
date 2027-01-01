@@ -9,6 +9,7 @@ import { stepEnds } from '../player/steps.ts'
 import { useGraph, useGraphStore, useGraphStoreApi } from '../store/hooks.ts'
 import { AlgorithmTabs } from './AlgorithmTabs.tsx'
 import { ResultSummary } from './ResultSummary.tsx'
+import { Icon } from '../ui/Icon.tsx'
 
 function ParamField({ spec, graph, value }: { spec: ParamSpec; graph: Graph; value: string | undefined }) {
   const api = useGraphStoreApi()
@@ -156,7 +157,8 @@ export function AlgorithmPanel() {
           {shown.source && <SourceBadge source={shown.source} ms={shown.ms ?? 0} />}
           {!stale && !playing && (
             <button type="button" className="secondary play-button" onClick={api.getState().openPlayer}>
-              ▶ Xem từng bước ({stepEnds(shown.events).length - 1} bước)
+              <Icon name="play" />
+              Xem từng bước ({stepEnds(shown.events).length - 1} bước)
             </button>
           )}
           {!playing && <ResultSummary run={shown} />}

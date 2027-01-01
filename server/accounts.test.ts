@@ -103,6 +103,11 @@ describe('các trang', () => {
     const list = await call('GET', '/api/pages')
     expect(list.data.pages.map((p: { title: string }) => p.title)).toEqual(['Trang 1', 'Đề thi'])
 
+    expect(list.data.pages.map((p: { thumb: { edges: string } }) => p.thumb.edges !== '')).toEqual([
+      true,
+      false,
+    ])
+
     const moved = { ...graph, nodes: graph.nodes.map((n) => ({ ...n, x: 10, y: 20 })) }
     expect((await call('PUT', `/api/pages/${id}`, { graph: moved, title: 'Bài Dijkstra' })).status).toBe(200)
     const opened = await call('GET', `/api/pages/${id}`)

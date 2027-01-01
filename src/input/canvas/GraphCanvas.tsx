@@ -9,7 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { algorithmInfo, resolveParams } from '../../algorithms/registry.ts'
-import { analyzeGraph } from '../../core/analysis.ts'
+import { analyzeGraph, graphSummary } from '../../core/analysis.ts'
 import { formatNumber } from '../../core/formats/shared.ts'
 import {
   addEdge,
@@ -27,10 +27,12 @@ import { PlayerBar } from '../../player/PlayerBar.tsx'
 import { ResidualView } from '../../player/ResidualView.tsx'
 import { usePlayerFrame } from '../../player/usePlayerFrame.ts'
 import { useGraph, useGraphStore, useGraphStoreApi } from '../../store/hooks.ts'
+import { ToolButton } from '../../ui/ToolButton.tsx'
 import { ArrowMarker } from '../../viz/ArrowMarker.tsx'
 import { edgeCurvatures, edgeGeometry, loopGeometry, NODE_RADIUS, type Point } from '../../viz/geometry.ts'
 import { buildOverlay } from '../../viz/overlay.ts'
 import { CanvasToolbar } from './CanvasToolbar.tsx'
+import { Welcome } from './Welcome.tsx'
 
 type Drag =
   | {
@@ -76,7 +78,13 @@ function fitView(g: Graph, w: number, h: number): View {
   return { x: w / 2 - cx * k, y: h / 2 - cy * k, k }
 }
 
-export function GraphCanvas() {
+/** Phóng to/thu nhỏ, giữ nguyên điểm (px, py) trên màn hình. */
+function zoomAt(v: View, px: number, py: number, factor: number): View {
+  const k = Math.max(0.2, Math.min(4, v.k * factor))
+  return { k, x: px - ((px - v.x) * k) / v.k, y: py - ((py - v.y) * k) / v.k }
+}
+
+export function GraphCanvas({ onImport }: { onImport: () => void }) {
   const graph = useGraph()
   const selection = useGraphStore((s) => s.selection)
   const tool = useGraphStore((s) => s.tool)
@@ -107,11 +115,11 @@ export function GraphCanvas() {
   }, [])
 
   // Vừa khung khi mở trang, khi đổi kích thước, khi import hoặc sinh đồ thị mới.
-  // Điều chỉnh state ngay khi render (không dùng effect) khi khóa thay đổi.
-  const fitKey = `${AUTO_FIT.has(lastEdit.source) ? lastEdit.revision : -1}:${size.w}x${size.h}`
-  const [fittedKey, setFittedKey] = useState('')
-  if (fittedKey !== fitKey) {
-    setFittedKey(fitKey)
+  // Điều chỉnh state ngay khi render (không dùng effect) khi một trong hai thứ đó thay đổi.
+  const [fitted, setFitted] = useState({ revision: -1, size })
+  const loaded = AUTO_FIT.has(lastEdit.source) && lastEdit.revision !== fitted.revision
+  if (loaded || size !== fitted.size) {
+    setFitted({ revision: lastEdit.revision, size })
     setView(fitView(graph, size.w, size.h))
   }
 
@@ -122,12 +130,7 @@ export function GraphCanvas() {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       const rect = el.getBoundingClientRect()
-      const px = e.clientX - rect.left
-      const py = e.clientY - rect.top
-      setView((v) => {
-        const k = Math.max(0.2, Math.min(4, v.k * Math.exp(-e.deltaY * 0.0015)))
-        return { k, x: px - ((px - v.x) * k) / v.k, y: py - ((py - v.y) * k) / v.k }
-      })
+      setView((v) => zoomAt(v, e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.0015)))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
@@ -333,9 +336,13 @@ export function GraphCanvas() {
   const transform = `translate(${r1(view.x)} ${r1(view.y)}) scale(${view.k})`
   const split = showResidual && flowResult && frame && overlay
 
+  const fit = () => setView(fitView(graph, size.w, size.h))
+  const zoom = (factor: number) => setView((v) => zoomAt(v, size.w / 2, size.h / 2, factor))
+  const empty = graph.nodes.length === 0
+
   return (
     <>
-      <CanvasToolbar onFit={() => setView(fitView(graph, size.w, size.h))} />
+      <CanvasToolbar onFit={fit} />
       <div className={frame ? 'canvas-panes is-playing' : 'canvas-panes'}>
         <div className="canvas-pane">
           {split && <h2 className="pane-title">Luồng / khả năng của mỗi cạnh</h2>}
@@ -463,11 +470,15 @@ export function GraphCanvas() {
             </g>
           </svg>
 
-          {graph.nodes.length === 0 && (
-            <p className="canvas-empty">
-              Bấm đúp vào chỗ trống để thêm đỉnh đầu tiên, hoặc chọn một cách nhập ở nút Nhập đồ thị phía
-              trên.
-            </p>
+          {empty && (
+            <Welcome
+              onDraw={() => {
+                const x = r1((size.w / 2 - view.x) / view.k)
+                const y = r1((size.h / 2 - view.y) / view.k)
+                api.getState().commit((g) => addNode(g, { x, y }), 'canvas')
+              }}
+              onImport={onImport}
+            />
           )}
 
           {editing && editorAnchor && (
@@ -502,6 +513,15 @@ export function GraphCanvas() {
         )}
       </div>
 
+      <div className="tool-group zoom" role="group" aria-label="Thu phóng">
+        <ToolButton icon="minus" label="Thu nhỏ" onClick={() => zoom(1 / 1.25)} />
+        <button type="button" className="zoom-level" data-tip="Về 100%" onClick={() => zoom(1 / view.k)}>
+          {Math.round(view.k * 100)}%
+        </button>
+        <ToolButton icon="plus" label="Phóng to" onClick={() => zoom(1.25)} />
+        <span className="tool-divider" />
+        <ToolButton icon="fit" label="Vừa khung" onClick={fit} />
+      </div>
       <div className="canvas-footer">
         {frame ? (
           <PlayerBar>
@@ -512,14 +532,19 @@ export function GraphCanvas() {
             )}
           </PlayerBar>
         ) : (
-          <p className="canvas-hint">{hint}</p>
+          <p className="canvas-hint">{!empty && hint}</p>
         )}
-        {!frame && warnings.length > 0 && (
-          <ul className="canvas-warnings" aria-label="Cảnh báo về đồ thị">
-            {warnings.map((w) => (
-              <li key={w.kind}>{w.message}</li>
-            ))}
-          </ul>
+        {!frame && !empty && (
+          <div className="canvas-info">
+            {warnings.length > 0 && (
+              <ul className="canvas-warnings" aria-label="Cảnh báo về đồ thị">
+                {warnings.map((w) => (
+                  <li key={w.kind}>{w.message}</li>
+                ))}
+              </ul>
+            )}
+            <p className="graph-status">{graphSummary(graph)}</p>
+          </div>
         )}
       </div>
     </>

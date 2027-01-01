@@ -1,6 +1,7 @@
 // Thanh điều khiển trình phát, nằm dưới canvas: lời giải thích của bước hiện tại và timeline.
 import { useEffect, type ReactNode } from 'react'
 import { useGraphStore, useGraphStoreApi } from '../store/hooks.ts'
+import { Icon } from '../ui/Icon.tsx'
 import { Legend } from './Legend.tsx'
 import { usePlayerFrame } from './usePlayerFrame.ts'
 
@@ -42,7 +43,7 @@ export function PlayerBar({ children }: { children?: ReactNode }) {
           disabled={player.step === 0}
           onClick={() => s.setStep(player.step - 1)}
         >
-          ‹
+          <Icon name="prev" />
         </button>
         <button
           type="button"
@@ -51,7 +52,7 @@ export function PlayerBar({ children }: { children?: ReactNode }) {
           title={playing ? 'Tạm dừng (Space)' : 'Phát (Space)'}
           onClick={() => s.setPlaying(!playing)}
         >
-          {playing ? '❚❚' : '▶'}
+          <Icon name={playing ? 'pause' : 'play'} />
         </button>
         <button
           type="button"
@@ -61,7 +62,7 @@ export function PlayerBar({ children }: { children?: ReactNode }) {
           disabled={player.step === total}
           onClick={() => s.setStep(player.step + 1)}
         >
-          ›
+          <Icon name="next" />
         </button>
         <input
           type="range"
@@ -84,7 +85,7 @@ export function PlayerBar({ children }: { children?: ReactNode }) {
         </select>
         {children}
         <button type="button" className="icon-button" aria-label="Đóng trình phát" onClick={s.closePlayer}>
-          ✕
+          <Icon name="close" />
         </button>
       </div>
       <Legend kind={run.result.kind} />

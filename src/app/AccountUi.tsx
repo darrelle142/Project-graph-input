@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { useStore } from 'zustand'
 import { ApiError, serverStatus } from '../api/client.ts'
+import { THUMB_H, THUMB_W } from '../core/thumbnail.ts'
+import { Icon } from '../ui/Icon.tsx'
 import type { SaveState, Workspace } from './workspace.ts'
 
 const useWorkspace = <T,>(ws: Workspace, pick: (s: ReturnType<Workspace['store']['getState']>) => T) =>
@@ -77,7 +79,7 @@ function LoginDialog({ ws, onClose }: { ws: Workspace; onClose: () => void }) {
         </p>
       </form>
       <button type="button" className="icon-button dialog-close" aria-label="Đóng" onClick={onClose}>
-        ✕
+        <Icon name="close" />
       </button>
     </dialog>
   )
@@ -161,6 +163,14 @@ export function PageTitle({ ws }: { ws: Workspace }) {
   )
 }
 
+/** Sửa hôm nay thì hiện giờ, trước đó thì hiện ngày. */
+function editedAt(ms: number) {
+  const d = new Date(ms)
+  return d.toDateString() === new Date().toDateString()
+    ? `Sửa lúc ${d.toLocaleTimeString('vi', { hour: '2-digit', minute: '2-digit' })}`
+    : `Sửa ngày ${d.toLocaleDateString('vi')}`
+}
+
 export function PagesSidebar({ ws }: { ws: Workspace }) {
   const pages = useWorkspace(ws, (s) => s.pages)
   const currentId = useWorkspace(ws, (s) => s.currentId)
@@ -176,13 +186,14 @@ export function PagesSidebar({ ws }: { ws: Workspace }) {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {open ? '«' : '»'}
+        <Icon name={open ? 'collapse' : 'expand'} />
       </button>
       <div className="pages-body" inert={!open}>
         <div className="pages-head">
           <h2>Trang</h2>
           <button type="button" className="topbar-button" onClick={() => void ws.create()}>
-            + Trang mới
+            <Icon name="plus" />
+            Trang mới
           </button>
         </div>
         <ul className="pages-list">
@@ -194,7 +205,12 @@ export function PagesSidebar({ ws }: { ws: Workspace }) {
                 aria-current={p.id === currentId ? 'page' : undefined}
                 onClick={() => void ws.open(p.id)}
               >
-                {p.title}
+                <svg className="page-thumb" viewBox={`0 0 ${THUMB_W} ${THUMB_H}`} aria-hidden="true">
+                  <path d={p.thumb.edges} />
+                  <path className="page-thumb-nodes" d={p.thumb.nodes} />
+                </svg>
+                <span className="page-name">{p.title}</span>
+                <span className="page-time">{editedAt(p.updatedAt)}</span>
               </button>
               <button
                 type="button"
@@ -205,7 +221,7 @@ export function PagesSidebar({ ws }: { ws: Workspace }) {
                   if (confirm(`Xóa trang "${p.title}"? Không khôi phục lại được.`)) void ws.remove(p.id)
                 }}
               >
-                ✕
+                <Icon name="trash" />
               </button>
             </li>
           ))}

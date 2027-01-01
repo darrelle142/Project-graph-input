@@ -7,6 +7,7 @@ import {
 } from '../algorithms/registry.ts'
 import { serializeJson, parseJson } from '../core/formats/json.ts'
 import { hasErrors } from '../core/formats/shared.ts'
+import type { Thumb } from '../core/thumbnail.ts'
 import type { Graph } from '../core/types.ts'
 import { fromWire, runKey } from './wire.ts'
 
@@ -80,6 +81,7 @@ export interface PageMeta {
   title: string
   createdAt: number
   updatedAt: number
+  thumb: Thumb
 }
 
 export const fetchMe = async () => (await call<{ user: User | null }>('auth/me')).user

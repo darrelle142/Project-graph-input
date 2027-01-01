@@ -15,6 +15,7 @@ import {
 import { GraphError, type Graph, type NodeId } from '../../core/types.ts'
 import { useGraph, useGraphStoreApi } from '../../store/hooks.ts'
 import { parseNeighborInput } from './parseNeighbors.ts'
+import { Icon } from '../../ui/Icon.tsx'
 
 function NeighborInput({ from, fromLabel, listId }: { from: NodeId; fromLabel: string; listId: string }) {
   const api = useGraphStoreApi()
@@ -122,7 +123,7 @@ export function AdjacencyEditor() {
                 aria-label={`Xóa đỉnh ${node.label}`}
                 onClick={() => api.getState().commit((g) => removeNode(g, node.id), 'adjacency')}
               >
-                ×
+                <Icon name="close" />
               </button>
             </div>
             <ul className="chips">
@@ -156,7 +157,7 @@ export function AdjacencyEditor() {
                     aria-label={`Xóa cạnh ${node.label}${arrow}${label.get(to)}`}
                     onClick={() => api.getState().commit((g) => removeEdge(g, edge.id), 'adjacency')}
                   >
-                    ×
+                    <Icon name="close" />
                   </button>
                 </li>
               ))}

@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { ALGORITHMS, algorithmInfo } from '../algorithms/registry.ts'
-import { graphSummary } from '../core/analysis.ts'
 import { AdjacencyEditor } from '../input/adjacency/AdjacencyEditor.tsx'
 import { GraphCanvas } from '../input/canvas/GraphCanvas.tsx'
 import { GeneratorPanel } from '../input/generator/GeneratorPanel.tsx'
@@ -12,7 +11,6 @@ import { AlgorithmPanel } from '../panel/AlgorithmPanel.tsx'
 import { FloatingWindow } from '../panel/FloatingWindow.tsx'
 import { TopbarMenu } from '../panel/TopbarMenu.tsx'
 import { GraphStoreProvider } from '../store/GraphStoreProvider.tsx'
-import { useGraph } from '../store/hooks.ts'
 import { decodeGraph, graphParamFromHash, saveGraph } from '../store/persistence.ts'
 import { checkServer, loadGraphFromServer } from '../api/client.ts'
 import { createAppStore } from './services.ts'
@@ -40,11 +38,6 @@ const PANELS: Record<InputMethod, ReactNode> = {
   generator: <GeneratorPanel />,
 }
 
-function GraphStatus() {
-  const graph = useGraph()
-  return <p className="graph-status">{graphSummary(graph)}</p>
-}
-
 export default function App() {
   const [store] = useState(createAppStore)
   const [workspace] = useState(() => createWorkspace(store))
@@ -54,6 +47,10 @@ export default function App() {
   const { setAlgorithm, closeAlgorithm } = store.getState()
   const [input, setInput] = useState<InputMethod>('draw')
   const [inputOpen, setInputOpen] = useState(false)
+  const openInput = (method: InputMethod) => {
+    setInput(method)
+    setInputOpen(true)
+  }
   const { theme, toggleTheme } = useTheme()
   useShortcuts(store)
 
@@ -105,16 +102,12 @@ export default function App() {
             Graph Input Lab
           </h1>
           <PageTitle ws={workspace} />
-          <GraphStatus />
           <nav className="topbar-menus" aria-label="Công cụ">
             <TopbarMenu
               label="Nhập đồ thị"
               items={INPUT_METHODS}
               current={inputOpen ? input : null}
-              onPick={(method) => {
-                setInput(method)
-                setInputOpen(true)
-              }}
+              onPick={openInput}
             />
             <TopbarMenu
               label="Thuật toán"
@@ -144,7 +137,7 @@ export default function App() {
         </FloatingWindow>
 
         <main className="canvas" aria-label="Canvas đồ thị">
-          <GraphCanvas />
+          <GraphCanvas onImport={() => openInput('import')} />
         </main>
 
         <FloatingWindow

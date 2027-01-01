@@ -4,6 +4,7 @@ import { formatNumber, NO_EDGE } from '../../core/formats/shared.ts'
 import { addEdge, addNode, removeEdge, removeNode, updateEdge } from '../../core/operations.ts'
 import type { EdgeId } from '../../core/types.ts'
 import { useGraph, useGraphStoreApi } from '../../store/hooks.ts'
+import { Icon } from '../../ui/Icon.tsx'
 
 const LARGE = 20
 
@@ -140,7 +141,7 @@ export function MatrixEditor() {
                     aria-label={`Xóa đỉnh ${row.label}`}
                     onClick={() => api.getState().commit((g) => removeNode(g, row.id), 'matrix')}
                   >
-                    ×
+                    <Icon name="close" />
                   </button>
                 </th>
                 {graph.nodes.map((col, j) => {
